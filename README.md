@@ -275,3 +275,4 @@ O painel é publicado pela Vercel com Root Directory `web` e as duas variáveis 
 - [x] Reinício do módulo de ponto antes do uso oficial em 01/12/2026: registros de teste apagados de todas as contas, técnicos e escalas intactos, NSR recomeçando em 1 (migrations 155 e 156; produção em 13/11; ata em `docs/atas/2026-11-reinicio-do-ponto.md`)
 - [ ] AFD oficial e AEJ pelo leiaute de 2021: registros de empresa e de empregado no mesmo NSR das marcações, AFD completo, AEJ por até 31 dias, CPF do responsável, assinatura fora do painel; em conferência até a contadora validar contra o gov.br (migration 157, painel 3.74.0, decisão 139)
 - [ ] Relógio no app do ponto com a hora oficial do servidor, em horas, minutos e segundos (migration 158, painel 3.75.0, decisão 140)
+- [ ] Aviso ao programar fora do envio automático (06h às 21h), com orientação para o envio forçado (migration 159, painel 3.76.0, decisão 141)

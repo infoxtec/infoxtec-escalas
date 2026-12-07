@@ -162,6 +162,12 @@ export interface UsuarioPainel {
   recebe_avisos?: boolean         // aviso de programação sem confirmação, para quem criou (migration 150)
 }
 
+/** Janela do envio automático agora (app_janela_envio, decisão 141). */
+export interface JanelaEnvio {
+  dentro: boolean; inicio: string | null; fim: string | null; proxima_abertura: string | null; proxima_abertura_texto: string | null
+  /** null sem escala ou dentro da janela; false: a escala começa antes de a janela abrir e a mensagem não sai sozinha */
+  sai_antes_do_inicio: boolean | null
+}
 export interface ResultadoLote { tecnico_id: string; tecnico: string | null; escala_id: string | null; resultado: string }
 
 export function formatDate(d: string): string {

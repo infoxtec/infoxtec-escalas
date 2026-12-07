@@ -2213,3 +2213,20 @@ responsável, decisão 58).*
 - **Sem filial:** o NSR por empresa atende ao "por estabelecimento" do Anexo IX.
 - **INPI:** pedido previsto para janeiro de 2027. Até o certificado não há Atestado Técnico (Art. 89 §4º): o uso
   oficial como REP-P depende dele.
+
+## 141. Aviso de programação fora do envio automático
+
+*07/12/2026 — pedido do responsável: quem programa fora do envio automático é avisado e faz o envio forçado.*
+
+- O motor só envia entre `janela_envio_inicio` e `janela_envio_fim` (hoje 06:00 às 21:00, `vw_acoes_pendentes`).
+  Programação criada ou liberada fora desse horário fica parada até a janela abrir.
+- O painel avisa quem programa (nova programação, importação, liberar envio e o detalhe de uma programação agendada
+  ainda não enviada): a mensagem só sai na próxima abertura ("amanhã às 06:00") e, se o técnico precisa receber
+  antes, o envio é forçado por **Reenviar WhatsApp** no detalhe da programação (`app_reenviar_escala`, que não depende
+  da janela). Nada é enviado sozinho fora da janela.
+- Se a programação começa **antes** de a janela abrir, a mensagem **nunca** sai sozinha (o motor só envia escala que
+  ainda não começou): o aviso diz isso e pede o envio forçado.
+- A regra fica no banco: `interno.fn_janela_envio(agora, inicio)` (as mesmas comparações do motor, testadas com horário
+  fixo) e `app_janela_envio(p_inicio)` (admin e gestor) — migration 159, painel 3.76.0. A confirmação do reenvio fora da
+  janela diz que o técnico receberá a mensagem fora do horário. Pendências do `seguranca`: registrar `fora_da_janela`
+  no evento do reenvio e decidir, com o `juridico`, se o envio forçado noturno fica só para admin.

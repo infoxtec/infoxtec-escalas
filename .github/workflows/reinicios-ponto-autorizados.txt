@@ -4,4 +4,6 @@
 # interno.ponto_reinicios dentro de uma destas janelas, e nunca mais registros do que linhas aqui.
 # Este arquivo fica em .github/workflows para que só o responsável faça o merge da mudança (CLAUDE.md, Convenções).
 # O GitHub Actions só lê arquivos .yml e .yaml desta pasta: este não é um workflow.
-2026-11-14 2026-12-01
+# 13/11/2026: a janela começava em 14/11, mas o reinício foi feito em 13/11 11:10 UTC (ata); corrigida em 07/12, depois
+# de o backup diário acusar "reinício fora da janela autorizada" de 13/11 a 06/12 (cópias guardadas todos os dias).
+2026-11-13 2026-12-01

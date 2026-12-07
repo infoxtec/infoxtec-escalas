@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Clock, Moon, ShieldAlert, XCircle } from 'lucide-react'
 import MultiSelect from './MultiSelect'
 import AceiteExcesso, { useLimiteProgramacao } from './AceiteExcesso'
+import AvisoForaDoEnvio, { useJanelaEnvio } from './AvisoForaDoEnvio'
 import { Button, ErrorBox, Field, Input, Modal, Select, Textarea, useToast } from './ui'
 import { api, erroMsg } from '../lib/api'
 import { addDays, descricaoJornada, formatTime, hojeBahia } from '../lib/types'
@@ -61,6 +62,7 @@ export default function NovaEscalaModal({ open, onClose, onSuccess, tecnicos, lo
   const agora = new Date()
   const horaMinima = new Date(agora.getTime() + 5 * 60000)
     .toLocaleTimeString('en-GB', { timeZone: 'America/Bahia', hour: '2-digit', minute: '2-digit' })
+  const janela = useJanelaEnvio(open, data && hora ? `${data}T${hora.slice(0, 5)}` : null)
   const ehHoje = data === hojeBahia()
   const horaNoPassado = ehHoje && hora < horaMinima
   const dataNoPassado = data < hojeBahia()
@@ -83,7 +85,11 @@ export default function NovaEscalaModal({ open, onClose, onSuccess, tecnicos, lo
       })
       onSuccess()
       if (r.every(x => x.resultado === 'criada')) {
-        toast(r.length === 1 ? 'Programação criada.' : `${r.length} programações criadas.`)
+        const fora = enviar && janela && !janela.dentro
+        toast((r.length === 1 ? 'Programação criada.' : `${r.length} programações criadas.`)
+          + (fora ? (janela.sai_antes_do_inicio === false
+            ? ' Fora do envio automático e começa antes de ele voltar: a mensagem não sai sozinha. Abra a programação e use Reenviar WhatsApp.'
+            : ` Fora do envio automático: sai ${janela.proxima_abertura_texto ?? 'quando ele voltar'}. Para enviar agora, abra a programação e use Reenviar WhatsApp.`) : ''))
         onClose()
       } else setResultado(r)
     } catch (e) { setErro(erroMsg(e)) }
@@ -197,6 +203,7 @@ export default function NovaEscalaModal({ open, onClose, onSuccess, tecnicos, lo
               <span className="block text-xs text-muted-foreground">Desmarcado, a programação fica como rascunho e nada é enviado.</span>
             </span>
           </label>
+          {enviar && <AvisoForaDoEnvio janela={janela} contexto="criar" />}
           {erro && <ErrorBox>{erro}</ErrorBox>}
         </div>
       )}
