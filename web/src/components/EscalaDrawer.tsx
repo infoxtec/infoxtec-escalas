@@ -4,6 +4,7 @@ import { Calendar, Clock, ExternalLink, FileText, MapPin, Moon, Phone, SendHoriz
 import { Button, Confirm, ErrorBox, Field, Input, Modal, Select, Sheet, SuccessBox, Textarea, useToast } from './ui'
 import { api, erroMsg } from '../lib/api'
 import AceiteExcesso, { useLimiteProgramacao } from './AceiteExcesso'
+import AvisoForaDoEnvio, { useJanelaEnvio } from './AvisoForaDoEnvio'
 import {
   descricaoJornada, ENVIO_LABEL, formatDate, formatDateTime, formatTime, LIGACAO_LABEL, PRIORIDADE_LABEL, SEMAFORO_CLASSES, STATUS_LABEL,
 } from '../lib/types'
@@ -32,6 +33,7 @@ export default function EscalaDrawer({ escala, open, onClose, onRefresh, podeEdi
   tecnicos?: Tecnico[]; locais?: Local[]
 }) {
   const toast = useToast()
+  const janela = useJanelaEnvio(open && podeEditar)
   const [timeline, setTimeline] = useState<LinhaTempo[] | null>(null)
   const [ligacoes, setLigacoes] = useState<Ligacao[]>([])
   const [acao, setAcao] = useState<Acao | null>(null)
@@ -182,11 +184,14 @@ export default function EscalaDrawer({ escala, open, onClose, onRefresh, podeEdi
           {podeEditar && (
             <div className="space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ações</p>
+              {s === 'agendada' && !envioSaiu && <AvisoForaDoEnvio janela={janela} contexto="detalhe" />}
               <div className="flex flex-wrap gap-2">
                 {podeEditarEscala && <Button size="sm" variant="outline" disabled={busy} onClick={() => void abrirEdicao()}>Editar</Button>}
                 {s === 'recusada' && <Button size="sm" variant="outline" disabled={busy} onClick={() => setSubstituto('')}>Substituir técnico</Button>}
                 {podeLiberar && <Button size="sm" variant="outline" disabled={busy}
-                  onClick={() => setAcao({ tipo: 'status', status: 'agendada', label: 'Liberar envio', texto: 'A programação sai pelo WhatsApp em até 1 minuto.' })}>Liberar envio</Button>}
+                  onClick={() => setAcao({ tipo: 'status', status: 'agendada', label: 'Liberar envio', texto: janela && !janela.dentro
+                    ? `Fora do horário de envio automático (${janela.inicio} às ${janela.fim}): a mensagem só sai ${janela.proxima_abertura_texto}. Para o técnico receber agora, depois de liberar use Reenviar WhatsApp (envio forçado).`
+                    : 'A programação sai pelo WhatsApp em até 1 minuto.' })}>Liberar envio</Button>}
                 {podeReenviar && <Button size="sm" variant="outline" disabled={busy} onClick={() => setAcao({ tipo: 'reenviar' })}>
                   <SendHorizonal className="h-3.5 w-3.5" /> Reenviar WhatsApp</Button>}
                 {podeReenviar && <Button size="sm" variant="outline" disabled={busy} onClick={() => setAcao({ tipo: 'ligar' })}>

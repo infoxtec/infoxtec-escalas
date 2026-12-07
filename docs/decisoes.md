@@ -2213,3 +2213,16 @@ responsável, decisão 58).*
 - **Sem filial:** o NSR por empresa atende ao "por estabelecimento" do Anexo IX.
 - **INPI:** pedido previsto para janeiro de 2027. Até o certificado não há Atestado Técnico (Art. 89 §4º): o uso
   oficial como REP-P depende dele.
+
+## 141. Aviso de programação fora do envio automático
+
+*07/12/2026 — pedido do responsável: quem programa fora do envio automático é avisado e faz o envio forçado.*
+
+- O motor só envia entre `janela_envio_inicio` e `janela_envio_fim` (hoje 06:00 às 21:00, `vw_acoes_pendentes`).
+  Programação criada ou liberada fora desse horário fica parada até a janela abrir.
+- O painel avisa quem programa (nova programação, importação, liberar envio e o detalhe de uma programação agendada
+  ainda não enviada): a mensagem só sai na próxima abertura ("amanhã às 06:00") e, se o técnico precisa receber
+  antes, o envio é forçado por **Reenviar WhatsApp** no detalhe da programação (`app_reenviar_escala`, que não depende
+  da janela). Nada é enviado sozinho fora da janela.
+- A regra fica no banco: `app_janela_envio()` (admin e gestor) diz se agora está dentro e quando abre (migration 159,
+  painel 3.76.0).

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Clock, Moon, ShieldAlert, XCircle } from 'lucide-react'
 import MultiSelect from './MultiSelect'
 import AceiteExcesso, { useLimiteProgramacao } from './AceiteExcesso'
+import AvisoForaDoEnvio, { useJanelaEnvio } from './AvisoForaDoEnvio'
 import { Button, ErrorBox, Field, Input, Modal, Select, Textarea, useToast } from './ui'
 import { api, erroMsg } from '../lib/api'
 import { addDays, descricaoJornada, formatTime, hojeBahia } from '../lib/types'
@@ -19,6 +20,7 @@ export default function NovaEscalaModal({ open, onClose, onSuccess, tecnicos, lo
   const [prioridade, setPrioridade] = useState('normal')
   const [tarefa, setTarefa] = useState('')
   const [enviar, setEnviar] = useState(true)
+  const janela = useJanelaEnvio(open)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [resultado, setResultado] = useState<ResultadoLote[] | null>(null)
@@ -83,7 +85,9 @@ export default function NovaEscalaModal({ open, onClose, onSuccess, tecnicos, lo
       })
       onSuccess()
       if (r.every(x => x.resultado === 'criada')) {
-        toast(r.length === 1 ? 'Programação criada.' : `${r.length} programações criadas.`)
+        const fora = enviar && janela && !janela.dentro
+        toast((r.length === 1 ? 'Programação criada.' : `${r.length} programações criadas.`)
+          + (fora ? ` Fora do envio automático: sai ${janela.proxima_abertura_texto}. Para enviar agora, abra a programação e use Reenviar WhatsApp.` : ''))
         onClose()
       } else setResultado(r)
     } catch (e) { setErro(erroMsg(e)) }
@@ -197,6 +201,7 @@ export default function NovaEscalaModal({ open, onClose, onSuccess, tecnicos, lo
               <span className="block text-xs text-muted-foreground">Desmarcado, a programação fica como rascunho e nada é enviado.</span>
             </span>
           </label>
+          {enviar && <AvisoForaDoEnvio janela={janela} contexto="criar" />}
           {erro && <ErrorBox>{erro}</ErrorBox>}
         </div>
       )}

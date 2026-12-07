@@ -5990,7 +5990,35 @@ begin
   perform pg_temp.ok(has_function_privilege('anon', 'public.ponto_hora(text)', 'execute')
                      and not has_function_privilege('service_role', 'public.ponto_hora(text)', 'execute'), '[T96] permissões');
 end $$;
-select 'REGRESSÃO OK: T1 a T96' as resultado,
+-- T97 aviso fora do envio automático (migration 159, decisão 141): a janela de agora e a próxima abertura; só admin e gestor
+do $$
+declare r jsonb; v_ok boolean := false;
+  v_ini text := interno.fn_config('janela_envio_inicio'); v_fim text := interno.fn_config('janela_envio_fim');
+  v_agora time := (now() at time zone coalesce(nullif(interno.fn_config('fuso'), ''), 'America/Bahia'))::time;
+begin
+  perform set_config('request.jwt.claims', '{"email":"qa-admin@teste.local","role":"authenticated","aal":"aal2"}', true);
+  perform set_config('request.headers', '{"x-conta":"00000000-0000-0000-0000-000000000001"}', true);
+  -- janela do dia inteiro: dentro
+  update interno.config set valor = '00:00' where chave = 'janela_envio_inicio';
+  update interno.config set valor = '23:59' where chave = 'janela_envio_fim';
+  r := app_janela_envio();
+  perform pg_temp.ok(v_agora > time '23:58' or (r->>'dentro')::boolean, '[T97] dentro da janela: ' || r::text);
+  -- janela que já fechou hoje (ou ainda não abriu): fora, com a próxima abertura
+  update interno.config set valor = to_char(v_agora + interval '1 minute', 'HH24:MI') where chave = 'janela_envio_inicio';
+  update interno.config set valor = to_char(v_agora + interval '2 minutes', 'HH24:MI') where chave = 'janela_envio_fim';
+  r := app_janela_envio();
+  perform pg_temp.ok(v_agora > time '23:57' or (not (r->>'dentro')::boolean and r->>'proxima_abertura_texto' like '% às %'),
+                     '[T97] fora da janela: ' || r::text);
+  update interno.config set valor = v_ini where chave = 'janela_envio_inicio';
+  update interno.config set valor = v_fim where chave = 'janela_envio_fim';
+  -- leitura não programa: recusado
+  insert into conta_membros (conta_id, email, nome, papel, ativo) values ('00000000-0000-0000-0000-000000000001', 'qa-leitura-t97@teste.local', 'QA leitura', 'leitura', true) on conflict do nothing;
+  perform set_config('request.jwt.claims', '{"email":"qa-leitura-t97@teste.local","role":"authenticated","aal":"aal2"}', true);
+  begin perform app_janela_envio(); exception when others then v_ok := true; end;
+  perform pg_temp.ok(v_ok, '[T97] leitura viu a janela de envio');
+  perform set_config('request.jwt.claims', '{"email":"qa-admin@teste.local","role":"authenticated","aal":"aal2"}', true);
+end $$;
+select 'REGRESSÃO OK: T1 a T97' as resultado,
        (select v from qa where k = 't5_seg') as t5_2000_marcacoes_seg,
        (select v from qa where k = 't6_seg') as t6_300_mensagens_seg;
 rollback;

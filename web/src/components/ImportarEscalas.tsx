@@ -3,6 +3,7 @@ import type { ChangeEvent } from 'react'
 import * as XLSX from 'xlsx'
 import { CheckCircle2, ChevronRight, Download, FileSpreadsheet, Loader2, Upload, XCircle } from 'lucide-react'
 import { Button, ErrorBox, Sheet } from './ui'
+import AvisoForaDoEnvio, { useJanelaEnvio } from './AvisoForaDoEnvio'
 import { api, erroMsg } from '../lib/api'
 import { hojeBahia } from '../lib/types'
 import type { Local, Tecnico } from '../lib/types'
@@ -71,6 +72,7 @@ export default function ImportarEscalas({ open, onClose, onSuccess, tecnicos, lo
   open: boolean; onClose: () => void; onSuccess: () => void; tecnicos: Tecnico[]; locais: Local[]; embutido?: boolean
 }) {
   const arquivo = useRef<HTMLInputElement>(null)
+  const janela = useJanelaEnvio(open)
   const [linhas, setLinhas] = useState<Linha[]>([])
   const [importando, setImportando] = useState(false)
   const [erroLeitura, setErroLeitura] = useState<string | null>(null)
@@ -170,6 +172,7 @@ export default function ImportarEscalas({ open, onClose, onSuccess, tecnicos, lo
         </Button>
       </>}>
       <div className="space-y-5">
+        <AvisoForaDoEnvio janela={janela} contexto="criar" />
         <div className="space-y-2 rounded-md border bg-muted/40 p-4 text-sm">
           <p className="font-medium">Como importar</p>
           <ol className="list-inside list-decimal space-y-1 text-xs text-muted-foreground">

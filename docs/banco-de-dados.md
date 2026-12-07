@@ -1082,6 +1082,12 @@ Regressão: T43.
 - `ponto_verificar_espelho(p_codigo)`: conferência pública do QR (anon, sem sessão — exceção no CI), devolve
   só registro, empresa, CNPJ, mês, emissão, integridade e assinatura; nenhum nome, CPF ou horário. Teste T35.
 
+### Migration 159 (07/12): aviso fora do envio automático (decisão 141)
+
+- `app_janela_envio()` (admin, gestor): `{dentro, inicio, fim, proxima_abertura, proxima_abertura_texto}` a partir de
+  `janela_envio_inicio`, `janela_envio_fim` e `fuso`. Só informa; o envio forçado continua em `app_reenviar_escala`.
+  Teste T97.
+
 ### Migration 158 (16/11): relógio do app do ponto (decisão 140)
 
 - `ponto_hora(p_token)` (anon, sessão do funcionário): devolve `agora_ms` (hora do servidor, `clock_timestamp()`) e o
