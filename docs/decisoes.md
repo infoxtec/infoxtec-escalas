@@ -2224,5 +2224,9 @@ responsável, decisão 58).*
   ainda não enviada): a mensagem só sai na próxima abertura ("amanhã às 06:00") e, se o técnico precisa receber
   antes, o envio é forçado por **Reenviar WhatsApp** no detalhe da programação (`app_reenviar_escala`, que não depende
   da janela). Nada é enviado sozinho fora da janela.
-- A regra fica no banco: `app_janela_envio()` (admin e gestor) diz se agora está dentro e quando abre (migration 159,
-  painel 3.76.0).
+- Se a programação começa **antes** de a janela abrir, a mensagem **nunca** sai sozinha (o motor só envia escala que
+  ainda não começou): o aviso diz isso e pede o envio forçado.
+- A regra fica no banco: `interno.fn_janela_envio(agora, inicio)` (as mesmas comparações do motor, testadas com horário
+  fixo) e `app_janela_envio(p_inicio)` (admin e gestor) — migration 159, painel 3.76.0. A confirmação do reenvio fora da
+  janela diz que o técnico receberá a mensagem fora do horário. Pendências do `seguranca`: registrar `fora_da_janela`
+  no evento do reenvio e decidir, com o `juridico`, se o envio forçado noturno fica só para admin.

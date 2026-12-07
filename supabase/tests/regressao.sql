@@ -5990,31 +5990,44 @@ begin
   perform pg_temp.ok(has_function_privilege('anon', 'public.ponto_hora(text)', 'execute')
                      and not has_function_privilege('service_role', 'public.ponto_hora(text)', 'execute'), '[T96] permissões');
 end $$;
--- T97 aviso fora do envio automático (migration 159, decisão 141): a janela de agora e a próxima abertura; só admin e gestor
+-- T97 aviso fora do envio automático (migration 159, decisão 141): a regra da janela é a do motor, com horários fixos;
+-- próxima abertura; escala que começa antes da abertura não sai sozinha; sem janela configurada é "fora"; só admin e gestor
 do $$
 declare r jsonb; v_ok boolean := false;
   v_ini text := interno.fn_config('janela_envio_inicio'); v_fim text := interno.fn_config('janela_envio_fim');
-  v_agora time := (now() at time zone coalesce(nullif(interno.fn_config('fuso'), ''), 'America/Bahia'))::time;
+  d date := date '2026-12-07';
 begin
+  update interno.config set valor = '06:00' where chave = 'janela_envio_inicio';
+  update interno.config set valor = '21:00' where chave = 'janela_envio_fim';
+  -- bordas iguais às do motor (vw_acoes_pendentes: >= início e <= fim, com segundos)
+  perform pg_temp.ok(not (interno.fn_janela_envio(d + time '05:59:59')->>'dentro')::boolean, '[T97] 05:59:59 dentro');
+  perform pg_temp.ok((interno.fn_janela_envio(d + time '06:00:00')->>'dentro')::boolean, '[T97] 06:00:00 fora');
+  perform pg_temp.ok((interno.fn_janela_envio(d + time '21:00:00')->>'dentro')::boolean, '[T97] 21:00:00 fora');
+  perform pg_temp.ok(not (interno.fn_janela_envio(d + time '21:00:00.001')->>'dentro')::boolean, '[T97] 21:00:00.001 dentro');
+  -- próxima abertura: hoje antes do início, amanhã depois do fim; dentro da janela, nenhuma
+  r := interno.fn_janela_envio(d + time '05:00');
+  perform pg_temp.ok(r->>'proxima_abertura_texto' = 'hoje às 06:00' and r->>'proxima_abertura' = '2026-12-07T06:00', '[T97] abre hoje: ' || r::text);
+  r := interno.fn_janela_envio(d + time '22:00');
+  perform pg_temp.ok(r->>'proxima_abertura_texto' = 'amanhã às 06:00' and r->>'proxima_abertura' = '2026-12-08T06:00', '[T97] abre amanhã: ' || r::text);
+  perform pg_temp.ok(interno.fn_janela_envio(d + time '10:00')->'proxima_abertura' = 'null'::jsonb, '[T97] próxima abertura dentro da janela');
+  -- escala às 05:00 criada às 22:00: o motor nunca a envia (já começou às 06:00); às 09:00, sai às 06:00
+  perform pg_temp.ok((interno.fn_janela_envio(d + time '22:00', d + 1 + time '05:00')->>'sai_antes_do_inicio')::boolean = false
+                     and (interno.fn_janela_envio(d + time '22:00', d + 1 + time '09:00')->>'sai_antes_do_inicio')::boolean,
+                     '[T97] escala antes da abertura');
+  -- sem a janela configurada o motor não envia: aqui é "fora", sem próxima abertura
+  delete from interno.config where chave = 'janela_envio_fim';
+  r := interno.fn_janela_envio(d + time '10:00');
+  perform pg_temp.ok(not (r->>'dentro')::boolean and r->'proxima_abertura' = 'null'::jsonb, '[T97] sem janela: ' || r::text);
+  insert into interno.config (chave, valor) values ('janela_envio_fim', coalesce(v_fim, '21:00')) on conflict (chave) do update set valor = excluded.valor;
+  update interno.config set valor = coalesce(v_ini, '06:00') where chave = 'janela_envio_inicio';
+  -- a função do painel: admin e gestor; leitura recusado
   perform set_config('request.jwt.claims', '{"email":"qa-admin@teste.local","role":"authenticated","aal":"aal2"}', true);
   perform set_config('request.headers', '{"x-conta":"00000000-0000-0000-0000-000000000001"}', true);
-  -- janela do dia inteiro: dentro
-  update interno.config set valor = '00:00' where chave = 'janela_envio_inicio';
-  update interno.config set valor = '23:59' where chave = 'janela_envio_fim';
-  r := app_janela_envio();
-  perform pg_temp.ok(v_agora > time '23:58' or (r->>'dentro')::boolean, '[T97] dentro da janela: ' || r::text);
-  -- janela que já fechou hoje (ou ainda não abriu): fora, com a próxima abertura
-  update interno.config set valor = to_char(v_agora + interval '1 minute', 'HH24:MI') where chave = 'janela_envio_inicio';
-  update interno.config set valor = to_char(v_agora + interval '2 minutes', 'HH24:MI') where chave = 'janela_envio_fim';
-  r := app_janela_envio();
-  perform pg_temp.ok(v_agora > time '23:57' or (not (r->>'dentro')::boolean and r->>'proxima_abertura_texto' like '% às %'),
-                     '[T97] fora da janela: ' || r::text);
-  update interno.config set valor = v_ini where chave = 'janela_envio_inicio';
-  update interno.config set valor = v_fim where chave = 'janela_envio_fim';
-  -- leitura não programa: recusado
+  r := app_janela_envio(null);
+  perform pg_temp.ok(r ? 'dentro' and r->'sai_antes_do_inicio' = 'null'::jsonb, '[T97] app_janela_envio: ' || r::text);
   insert into conta_membros (conta_id, email, nome, papel, ativo) values ('00000000-0000-0000-0000-000000000001', 'qa-leitura-t97@teste.local', 'QA leitura', 'leitura', true) on conflict do nothing;
   perform set_config('request.jwt.claims', '{"email":"qa-leitura-t97@teste.local","role":"authenticated","aal":"aal2"}', true);
-  begin perform app_janela_envio(); exception when others then v_ok := true; end;
+  begin perform app_janela_envio(null); exception when others then v_ok := true; end;
   perform pg_temp.ok(v_ok, '[T97] leitura viu a janela de envio');
   perform set_config('request.jwt.claims', '{"email":"qa-admin@teste.local","role":"authenticated","aal":"aal2"}', true);
 end $$;

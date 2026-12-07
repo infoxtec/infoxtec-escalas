@@ -1084,9 +1084,12 @@ Regressão: T43.
 
 ### Migration 159 (07/12): aviso fora do envio automático (decisão 141)
 
-- `app_janela_envio()` (admin, gestor): `{dentro, inicio, fim, proxima_abertura, proxima_abertura_texto}` a partir de
-  `janela_envio_inicio`, `janela_envio_fim` e `fuso`. Só informa; o envio forçado continua em `app_reenviar_escala`.
-  Teste T97.
+- `interno.fn_janela_envio(p_agora, p_inicio)`: a regra da janela do motor (`>=` início e `<=` fim, sem padrão: sem a
+  janela configurada é "fora"), a próxima abertura (nula dentro da janela) e `sai_antes_do_inicio` (falso: a escala
+  começa antes de a janela abrir e a mensagem não sai sozinha). Fonte única a usar quando a `vw_acoes_pendentes` for
+  recriada.
+- `app_janela_envio(p_inicio)` (admin, gestor): a mesma resposta para agora, no `fuso` da config. Só informa; o envio
+  forçado continua em `app_reenviar_escala`. Teste T97 (horários fixos nas bordas).
 
 ### Migration 158 (16/11): relógio do app do ponto (decisão 140)
 

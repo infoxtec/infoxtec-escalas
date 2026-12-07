@@ -33,7 +33,7 @@ export default function EscalaDrawer({ escala, open, onClose, onRefresh, podeEdi
   tecnicos?: Tecnico[]; locais?: Local[]
 }) {
   const toast = useToast()
-  const janela = useJanelaEnvio(open && podeEditar)
+  const janela = useJanelaEnvio(open && podeEditar, escala ? `${escala.data_servico}T${escala.hora_inicio.slice(0, 5)}` : null)
   const [timeline, setTimeline] = useState<LinhaTempo[] | null>(null)
   const [ligacoes, setLigacoes] = useState<Ligacao[]>([])
   const [acao, setAcao] = useState<Acao | null>(null)
@@ -190,7 +190,9 @@ export default function EscalaDrawer({ escala, open, onClose, onRefresh, podeEdi
                 {s === 'recusada' && <Button size="sm" variant="outline" disabled={busy} onClick={() => setSubstituto('')}>Substituir técnico</Button>}
                 {podeLiberar && <Button size="sm" variant="outline" disabled={busy}
                   onClick={() => setAcao({ tipo: 'status', status: 'agendada', label: 'Liberar envio', texto: janela && !janela.dentro
-                    ? `Fora do horário de envio automático (${janela.inicio} às ${janela.fim}): a mensagem só sai ${janela.proxima_abertura_texto}. Para o técnico receber agora, depois de liberar use Reenviar WhatsApp (envio forçado).`
+                    ? (janela.sai_antes_do_inicio === false
+                      ? `Fora do horário de envio automático (${janela.inicio} às ${janela.fim}) e a programação começa antes de ele voltar: a mensagem não sai sozinha. Depois de liberar, use Reenviar WhatsApp (envio forçado).`
+                      : `Fora do horário de envio automático (${janela.inicio} às ${janela.fim}): a mensagem só sai ${janela.proxima_abertura_texto ?? 'quando ele voltar'}. Para o técnico receber agora, depois de liberar use Reenviar WhatsApp (envio forçado).`)
                     : 'A programação sai pelo WhatsApp em até 1 minuto.' })}>Liberar envio</Button>}
                 {podeReenviar && <Button size="sm" variant="outline" disabled={busy} onClick={() => setAcao({ tipo: 'reenviar' })}>
                   <SendHorizonal className="h-3.5 w-3.5" /> Reenviar WhatsApp</Button>}
@@ -274,6 +276,10 @@ export default function EscalaDrawer({ escala, open, onClose, onRefresh, podeEdi
           {envioSaiu && <p className="font-medium text-foreground">A mensagem já saiu: o técnico vai receber um aviso de cancelamento logo em seguida.</p>}
         </>}
         {acao?.tipo === 'reenviar' && <p>A mensagem sai agora de novo, com os botões, e conta como uma nova tentativa.</p>}
+        {acao?.tipo === 'reenviar' && janela && !janela.dentro && (
+          <p className="font-medium text-amber-700 dark:text-amber-300">
+            Envio forçado: o técnico receberá a mensagem agora, fora do horário de envio automático ({janela.inicio} às {janela.fim}).
+          </p>)}
         {acao?.tipo === 'ligar' && <>
           <p>O sistema liga para o técnico agora. Uma voz lê a programação e pede para digitar <strong className="text-foreground">1 para aprovar</strong> ou <strong className="text-foreground">2 para negar</strong>.</p>
           <p>A resposta cai no mesmo lugar da resposta do WhatsApp e o status muda na hora.</p>

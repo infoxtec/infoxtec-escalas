@@ -128,7 +128,7 @@ export const api = {
   ligacoes: (escalaId: string) => rpc<Ligacao[]>('app_ligacoes', { p_escala: escalaId }),
 
   // envio automático só dentro da janela; fora dela, o painel orienta o envio forçado (decisão 141)
-  janelaEnvio: () => rpc<JanelaEnvio>('app_janela_envio'),
+  janelaEnvio: (inicio: string | null = null) => rpc<JanelaEnvio>('app_janela_envio', { p_inicio: inicio }),
   reenviarEscala: (escalaId: string) =>
     rpc<{ reenviada: boolean; tentativa: number }>('app_reenviar_escala', { p_escala: escalaId }),
 

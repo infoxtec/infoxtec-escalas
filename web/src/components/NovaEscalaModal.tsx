@@ -20,7 +20,6 @@ export default function NovaEscalaModal({ open, onClose, onSuccess, tecnicos, lo
   const [prioridade, setPrioridade] = useState('normal')
   const [tarefa, setTarefa] = useState('')
   const [enviar, setEnviar] = useState(true)
-  const janela = useJanelaEnvio(open)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [resultado, setResultado] = useState<ResultadoLote[] | null>(null)
@@ -63,6 +62,7 @@ export default function NovaEscalaModal({ open, onClose, onSuccess, tecnicos, lo
   const agora = new Date()
   const horaMinima = new Date(agora.getTime() + 5 * 60000)
     .toLocaleTimeString('en-GB', { timeZone: 'America/Bahia', hour: '2-digit', minute: '2-digit' })
+  const janela = useJanelaEnvio(open, data && hora ? `${data}T${hora.slice(0, 5)}` : null)
   const ehHoje = data === hojeBahia()
   const horaNoPassado = ehHoje && hora < horaMinima
   const dataNoPassado = data < hojeBahia()
@@ -87,7 +87,9 @@ export default function NovaEscalaModal({ open, onClose, onSuccess, tecnicos, lo
       if (r.every(x => x.resultado === 'criada')) {
         const fora = enviar && janela && !janela.dentro
         toast((r.length === 1 ? 'Programação criada.' : `${r.length} programações criadas.`)
-          + (fora ? ` Fora do envio automático: sai ${janela.proxima_abertura_texto}. Para enviar agora, abra a programação e use Reenviar WhatsApp.` : ''))
+          + (fora ? (janela.sai_antes_do_inicio === false
+            ? ' Fora do envio automático e começa antes de ele voltar: a mensagem não sai sozinha. Abra a programação e use Reenviar WhatsApp.'
+            : ` Fora do envio automático: sai ${janela.proxima_abertura_texto ?? 'quando ele voltar'}. Para enviar agora, abra a programação e use Reenviar WhatsApp.`) : ''))
         onClose()
       } else setResultado(r)
     } catch (e) { setErro(erroMsg(e)) }
