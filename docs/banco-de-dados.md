@@ -1082,6 +1082,25 @@ Regressão: T43.
 - `ponto_verificar_espelho(p_codigo)`: conferência pública do QR (anon, sem sessão — exceção no CI), devolve
   só registro, empresa, CNPJ, mês, emissão, integridade e assinatura; nenhum nome, CPF ou horário. Teste T35.
 
+### Migration 160 (09/12): marcação sem localização vale e avisa o gestor (decisões 140 e 142)
+
+- `ponto_marcacoes`: sai a regra `canal = 'ura' or latitude is not null`; entra `ponto_marcacoes_sem_coordenada_check`
+  (sem coordenada, também sem precisão, local, distância e área).
+- `fn_ponto_registrar`: aceita app e WhatsApp sem coordenada (meia coordenada vira nula; faixa conferida antes do cast) e
+  devolve `sem_localizacao`. Não avisa: o aviso é dos chamadores, por último na transação.
+- `fn_ponto_avisar_sem_local(marcacao)` (`lock_timeout` 1 s): WhatsApp aos supervisores da empresa e aos admins/gestores
+  da conta com `telefone_e164` e `recebe_avisos` (sem repetir número, nunca o do funcionário), e-mail sensível aos
+  admins/gestores com `recebe_avisos` (assunto sem nome; sem destinatário não enfileira). Limite: um aviso a cada 10 min
+  e 6 por dia por funcionário. Rastro em `alertas_enviados` (`tipo = 'ponto_sem_local_<id>'`, `detalhe` com as contagens,
+  `limite` ou o `sqlstate` da falha; sem dado pessoal). Devolve `avisado`, `limitado` ou `sem_destinatario`.
+  `fn_ponto_avisar_sem_local_seguro` engole a falha (`falhou`). `fn_ponto_texto_sem_local(aviso)`: a linha do comprovante.
+- `fn_ponto_wa_comprovante(c, avisos, aviso_gestor)`: o comprovante do WhatsApp (CPF mascarado), o mesmo nos dois ramos.
+- `fn_ponto_wh`: com a conversa em `aguardando_local`, a frase explícita "sem localização" registra sem coordenada; o
+  pedido de localização ensina a frase. `ponto_bater` devolve `aviso_gestor` e `aviso_gestor_texto`.
+- `conta_membros.recebe_avisos` passa a valer também para o aviso de ponto sem localização (rótulo no painel: "Receber
+  avisos de programação e de ponto").
+- `app_plataforma_alertas`: só os alertas da plataforma (`para is null`). Teste T98.
+
 ### Migration 159 (07/12): aviso fora do envio automático (decisão 141)
 
 - `interno.fn_janela_envio(p_agora, p_inicio)`: a regra da janela do motor (`>=` início e `<=` fim, sem padrão: sem a

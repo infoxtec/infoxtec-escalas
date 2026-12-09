@@ -27,7 +27,7 @@ export default defineConfig(({ mode }) => {
     },
   ],
   define: {
-    __APP_VERSION__: JSON.stringify('3.76.0'),
+    __APP_VERSION__: JSON.stringify('3.77.0'),
     __APP_BUILD__: JSON.stringify(build),
   },
   }

@@ -224,7 +224,7 @@ export default function UsuariosPage() {
             </Field>
             <ToggleRow label="Ativo" description="Desativado, o usuário perde o acesso ao painel na hora." checked={edit.ativo} onChange={v => setEdit({ ...edit, ativo: v })} disabled={salvando} />
             {edit.papel !== 'leitura' && (
-              <ToggleRow label="Receber avisos de programação" description="Quando uma programação criada por esta pessoa fica 3 horas sem confirmação do funcionário (até as 18h), o aviso vai para o WhatsApp acima. Desligado, ou sem WhatsApp, o aviso vai aos supervisores."
+              <ToggleRow label="Receber avisos de programação e de ponto" description="Quando uma programação criada por esta pessoa fica 3 horas sem confirmação do funcionário (até as 18h), o aviso vai para o WhatsApp acima. Desligado, ou sem WhatsApp, o aviso vai aos supervisores. Admin e gestor também recebem, por WhatsApp e e-mail, o aviso de marcação de ponto sem localização."
                 checked={edit.avisos} onChange={v => setEdit({ ...edit, avisos: v })} disabled={salvando} />
             )}
             {edit.papel !== 'leitura' && (

@@ -2230,3 +2230,32 @@ responsável, decisão 58).*
   fixo) e `app_janela_envio(p_inicio)` (admin e gestor) — migration 159, painel 3.76.0. A confirmação do reenvio fora da
   janela diz que o técnico receberá a mensagem fora do horário. Pendências do `seguranca`: registrar `fora_da_janela`
   no evento do reenvio e decidir, com o `juridico`, se o envio forçado noturno fica só para admin.
+
+## 142. Caminho A para o uso oficial; marcação sem localização vale e avisa o gestor
+
+*09/12/2026 — decisões do responsável: "siga com o caminho A e gravar + avisar".*
+
+- **Caminho A:** o uso oficial do Trilha como REP-P fica para depois do certificado do INPI (pedido em janeiro de 2027)
+  e do Atestado Técnico assinado (Portaria 671, art. 89 §4º). Até lá vale o controle atual (registro manual, CLT
+  art. 74 §2º; trabalho externo, §3º) e o Trilha como auxiliar. Enquanto o bloqueio do afastado existir (decisão 140),
+  a linha 1 da matriz (`docs/legislacao/conformidade-rep-p.md`) fica "Falta" e o Atestado não pode ser assinado como
+  está: a decisão sobre ele, com o parecer do advogado (item 076), vem antes de janeiro.
+- **Marcação sem localização** (implementa a decisão 140; migration 160, painel 3.77.0): o app e o WhatsApp deixam de
+  recusar. No app, quando a localização falha, aparece **Registrar … sem localização** ("O ponto vale normalmente. Como
+  vai sem localização, o seu gestor recebe um aviso na hora."). No WhatsApp, com o pedido de localização aberto, a frase
+  explícita **sem localização** (também "sem local", "sem gps", "não consigo mandar/enviar a localização") registra; frase
+  solta ("não consigo") ou resposta citando outra mensagem não marcam. A hora é a do recebimento da frase.
+- **Aviso ao gestor**, na mesma transação e por último (falha no aviso não desfaz a marcação, com `lock_timeout` de 1 s
+  e rastro em `alertas_enviados`): WhatsApp aos supervisores da empresa e aos admins/gestores da conta com WhatsApp e
+  "Receber avisos de programação e de ponto" ligado, sem repetir número e nunca ao próprio funcionário; e-mail aos
+  admins/gestores com avisos ligados, sensível (o texto sai da fila em 1 h) e com assunto sem nome. Texto mínimo
+  (primeiro nome, tipo, data e hora, canal, NSR), neutro, sem presumir fraude (`juridico`). **Limite** (`seguranca`, contra
+  laço e banimento do número): no máximo um aviso a cada 10 min e 6 por dia por funcionário; além disso a marcação vale
+  e aparece no painel com o selo "sem localização". O comprovante só diz "o seu gestor foi avisado" quando houve
+  destinatário; senão, "Avise o seu gestor".
+- **Não muda:** a URA (canal sem GPS, sem aviso por marcação); o afastado continua bloqueado (decisão 140). O aviso e o
+  selo nunca geram falta, desconto ou ocorrência sozinhos.
+- **Limite conhecido** (`seguranca`): o app aceita a coordenada que o aparelho informa; quem quiser fraudar manda a
+  coordenada do local e não dispara aviso. O aviso pega a falta de localização, não a falsa.
+- Pendências: contagem de marcações sem localização por funcionário no painel (30 dias); mover a limpeza de
+  `alertas_email` para o cron (hoje roda a cada envio); avisar o funcionário no aviso de privacidade sobre o tratamento.

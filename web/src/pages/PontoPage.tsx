@@ -216,6 +216,7 @@ export default function PontoPage({ papel }: { papel: 'admin' | 'gestor' | 'leit
                       <p className="text-muted-foreground">
                         {m.local ?? 'sem local cadastrado'}
                         {m.dentro_area === false && <span className="ml-1 rounded bg-amber-100 px-1 text-amber-800">fora da área · {m.distancia_m} m</span>}
+                        {papel !== 'leitura' && m.canal !== 'ura' && m.latitude == null && <span title="Registrada sem a localização do aparelho; a marcação vale (decisão 140)" className="ml-1 rounded bg-amber-100 px-1 text-amber-800">sem localização</span>}
                       </p>
                     </td>
                     <td className="px-3 py-2 text-xs">
