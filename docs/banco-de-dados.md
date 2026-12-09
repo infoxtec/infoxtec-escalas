@@ -1090,8 +1090,8 @@ Regressão: T43.
   devolve `sem_localizacao`. Não avisa: o aviso é dos chamadores, por último na transação.
 - `fn_ponto_avisar_sem_local(marcacao)` (`lock_timeout` 1 s): WhatsApp aos supervisores da empresa e aos admins/gestores
   da conta com `telefone_e164` e `recebe_avisos` (sem repetir número, nunca o do funcionário), e-mail sensível aos
-  admins/gestores com `recebe_avisos` (assunto sem nome; sem destinatário não enfileira). Limite: um aviso a cada 10 min
-  e 6 por dia por funcionário. Rastro em `alertas_enviados` (`tipo = 'ponto_sem_local_<id>'`, `detalhe` com as contagens,
+  admins/gestores com `recebe_avisos` (assunto sem nome; sem destinatário não enfileira). Limite: um aviso enviado a cada
+  10 min e 6 avisos enviados por dia por funcionário (conta em `alertas_enviados.enviado`, não as marcações). Rastro em `alertas_enviados` (`tipo = 'ponto_sem_local_<id>'`, `detalhe` com as contagens,
   `limite` ou o `sqlstate` da falha; sem dado pessoal). Devolve `avisado`, `limitado` ou `sem_destinatario`.
   `fn_ponto_avisar_sem_local_seguro` engole a falha (`falhou`). `fn_ponto_texto_sem_local(aviso)`: a linha do comprovante.
 - `fn_ponto_wa_comprovante(c, avisos, aviso_gestor)`: o comprovante do WhatsApp (CPF mascarado), o mesmo nos dois ramos.

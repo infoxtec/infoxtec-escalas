@@ -6131,6 +6131,9 @@ begin
   perform pg_temp.ok(c->>'aviso_gestor' = 'falhou' and exists (select 1 from ponto_marcacoes where id = (c->>'marcacao_id')::uuid)
                      and (select not enviado and detalhe = '{"erro":"P0001"}'::jsonb from alertas_enviados
                            where tipo = 'ponto_sem_local_' || (c->>'marcacao_id')), '[T98] falha do aviso: ' || c::text);
+  -- o aviso que falhou não conta no limite: a marcação seguinte, em menos de 10 minutos, avisa
+  c := ponto_bater(v_tok, 'saida_almoco', null, null, null, 'qa');
+  perform pg_temp.ok(c->>'aviso_gestor' = 'avisado', '[T98] falha contou como aviso: ' || c::text);
   perform pg_temp.ok((select 'lock_timeout=1s' = any(proconfig) from pg_proc where oid = 'interno.fn_ponto_avisar_sem_local(uuid)'::regprocedure),
                      '[T98] lock_timeout do aviso');
 
@@ -6148,12 +6151,12 @@ begin
   perform pg_temp.ok((select count(*) from ponto_marcacoes where tecnico_id = v_g) = v_n, '[T98] frase solta ou citação marcou');
   perform fn_ponto_wh(pg_temp.msg('5579900009805', 'T98W6', '{"conversation":"4"}'));
   r := fn_ponto_wh(pg_temp.msg('5579900009805', 'T98W7', '{"conversation":"Sem localização!"}'));
-  -- (o Gil já marcou sem localização há menos de 10 minutos, pelo registrar direto: o aviso fica no limite)
-  perform pg_temp.ok(r->>'acao' = 'ponto_registrado_sem_local' and r->>'aviso_gestor' = 'limitado'
+  -- (o Gil já marcou sem localização há menos de 10 minutos, pelo registrar direto, sem aviso: este avisa)
+  perform pg_temp.ok(r->>'acao' = 'ponto_registrado_sem_local' and r->>'aviso_gestor' = 'avisado'
                      and (select count(*) from ponto_marcacoes where tecnico_id = v_g and tipo = 'saida' and canal = 'whatsapp'
                             and latitude is null and origem->>'msg_id' = 'T98W7') = 1
                      and not exists (select 1 from ponto_conversas where tecnico_id = v_g and expira_em > now())
-                     and (select v like '%📍 Sem localização: ponto registrado normalmente; o seu gestor já foi avisado.%'
+                     and (select v like '%📍 Sem localização: ponto registrado normalmente; o seu gestor foi avisado.%'
                                 and v like '%CPF ***.%' from qa where k = 'w62:5579900009805'),
                      '[T98] WhatsApp sem localização: ' || r::text);
   select count(*) into v_n from ponto_marcacoes where tecnico_id = v_g;

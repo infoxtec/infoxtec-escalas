@@ -21,6 +21,7 @@ end $$;
 alter table interno.ponto_marcacoes add constraint ponto_marcacoes_sem_coordenada_check
   check (latitude is not null or (precisao_m is null and local_id is null and distancia_m is null and dentro_area is null))
   not valid;
+-- (numa transação só, a trava do drop/add segura a tabela até o fim, com a validação dentro: no volume atual, < 1 s)
 alter table interno.ponto_marcacoes validate constraint ponto_marcacoes_sem_coordenada_check;
 
 -- 2. Registro: aceita app e WhatsApp sem coordenada e devolve sem_localizacao (o aviso fica com o chamador)
@@ -61,7 +62,7 @@ begin
     if p_lat not between -90 and 90 or p_lng not between -180 and 180 then
       raise exception 'Localização inválida: tente de novo.';
     end if;
-    v_lat := p_lat; v_lng := p_lng; v_prec := greatest(p_precisao, 0);
+    v_lat := p_lat; v_lng := p_lng; v_prec := case when p_precisao is not null then greatest(p_precisao, 0) end;
   end if;
 
   select t.id, t.nome, t.cpf, t.ativo, t.empresa_id into v_tec from tecnicos t where t.id = p_tecnico;
@@ -147,8 +148,9 @@ $function$;
 -- 4. Aviso ao gestor. Destinatários da conta e da empresa da marcação, nunca do contexto nem de parâmetro:
 --    WhatsApp aos supervisores da empresa e aos admins/gestores da conta com WhatsApp e avisos ligados (sem repetir
 --    número, nunca o do próprio funcionário); e-mail aos admins/gestores da conta com avisos ligados (sensível: o texto
---    sai da fila em 1 h; assunto sem nome). Limite (seguranca): no máximo um aviso a cada 10 minutos e 6 por dia por
---    funcionário; além disso a marcação vale e aparece no painel. lock_timeout curto: espera vira erro que o chamador
+--    sai da fila em 1 h; assunto sem nome). Limite (seguranca): no máximo um aviso enviado a cada 10 minutos e 6 avisos
+--    enviados por dia por funcionário (conta o que saiu de fato, em alertas_enviados: "já foi avisado" é sempre
+--    verdade); além disso a marcação vale e aparece no painel. lock_timeout curto: espera vira erro que o chamador
 --    engole, nunca cancela a marcação. Devolve avisado | limitado | sem_destinatario.
 create or replace function interno.fn_ponto_avisar_sem_local(p_marcacao uuid)
  returns text
@@ -163,6 +165,7 @@ declare
   v_fuso  text;
   v_hoje  int;
   v_rec   int;
+  v_dia   int;
   v_texto text;
   v_para  text[];
   v_wa    int := 0;
@@ -175,11 +178,16 @@ begin
     from tecnicos t join empresas e on e.id = m.empresa_id where t.id = m.tecnico_id;
   v_fuso := coalesce(v_fuso, 'America/Bahia');
 
-  select count(*), count(*) filter (where x.momento > m.momento - interval '10 minutes') into v_hoje, v_rec
+  -- v_hoje: marcações sem localização do dia (para o texto); v_dia e v_rec: avisos que saíram de fato
+  select count(*),
+         count(*) filter (where ae.enviado),
+         count(*) filter (where ae.enviado and x.momento > m.momento - interval '10 minutes')
+    into v_hoje, v_dia, v_rec
     from ponto_marcacoes x
+    left join alertas_enviados ae on ae.conta_id = m.conta_id and ae.tipo = 'ponto_sem_local_' || x.id
    where x.tecnico_id = m.tecnico_id and x.id <> m.id and x.canal in ('app', 'whatsapp') and x.latitude is null
      and x.momento >= (date_trunc('day', m.momento at time zone v_fuso)) at time zone v_fuso and x.momento <= m.momento;
-  if v_rec > 0 or v_hoje >= 6 then
+  if v_rec > 0 or v_dia >= 6 then
     insert into alertas_enviados (conta_id, tipo, data_ref, enviado, detalhe)
     values (m.conta_id, 'ponto_sem_local_' || m.id, (m.momento at time zone v_fuso)::date, false,
             jsonb_build_object('motivo', 'limite'))
@@ -239,9 +247,9 @@ exception when others then
   raise warning 'ponto: aviso de marcação sem localização falhou (%), marcação %', sqlstate, p_marcacao;
   begin
     insert into alertas_enviados (conta_id, tipo, data_ref, enviado, detalhe)
-    select m.conta_id, 'ponto_sem_local_' || m.id, (m.momento at time zone 'America/Bahia')::date, false,
+    select m.conta_id, 'ponto_sem_local_' || m.id, (m.momento at time zone coalesce(e.fuso, 'America/Bahia'))::date, false,
            jsonb_build_object('erro', sqlstate)
-      from ponto_marcacoes m where m.id = p_marcacao
+      from ponto_marcacoes m left join empresas e on e.id = m.empresa_id where m.id = p_marcacao
     on conflict do nothing;
   exception when others then null;
   end;

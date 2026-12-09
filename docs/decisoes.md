@@ -2250,12 +2250,15 @@ responsável, decisão 58).*
   "Receber avisos de programação e de ponto" ligado, sem repetir número e nunca ao próprio funcionário; e-mail aos
   admins/gestores com avisos ligados, sensível (o texto sai da fila em 1 h) e com assunto sem nome. Texto mínimo
   (primeiro nome, tipo, data e hora, canal, NSR), neutro, sem presumir fraude (`juridico`). **Limite** (`seguranca`, contra
-  laço e banimento do número): no máximo um aviso a cada 10 min e 6 por dia por funcionário; além disso a marcação vale
-  e aparece no painel com o selo "sem localização". O comprovante só diz "o seu gestor foi avisado" quando houve
+  laço e banimento do número): no máximo um aviso enviado a cada 10 min e 6 avisos enviados por dia por funcionário
+  (conta o que saiu de fato: aviso que falhou ou sem destinatário não segura o seguinte, e "já foi avisado" é sempre
+  verdade); além disso a marcação vale e aparece no painel com o selo "sem localização". O comprovante só diz "o seu gestor foi avisado" quando houve
   destinatário; senão, "Avise o seu gestor".
 - **Não muda:** a URA (canal sem GPS, sem aviso por marcação); o afastado continua bloqueado (decisão 140). O aviso e o
   selo nunca geram falta, desconto ou ocorrência sozinhos.
 - **Limite conhecido** (`seguranca`): o app aceita a coordenada que o aparelho informa; quem quiser fraudar manda a
   coordenada do local e não dispara aviso. O aviso pega a falta de localização, não a falsa.
-- Pendências: contagem de marcações sem localização por funcionário no painel (30 dias); mover a limpeza de
-  `alertas_email` para o cron (hoje roda a cada envio); avisar o funcionário no aviso de privacidade sobre o tratamento.
+- Pendências (`seguranca`): **antes da produção**, o aviso de privacidade do funcionário passa a citar o envio do
+  primeiro nome, tipo e hora da marcação sem localização ao gestor (WhatsApp e e-mail); **até 31/12**, a limpeza do texto
+  sensível de `alertas_email` vai para o cron (hoje só roda quando entra outro e-mail, e o texto pode durar mais de 1 h);
+  sem prazo: contagem de marcações sem localização por funcionário no painel (30 dias).
