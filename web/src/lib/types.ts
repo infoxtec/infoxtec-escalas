@@ -380,6 +380,9 @@ export interface PontoComprovante {
   dentro_area: boolean | null; distancia_m: number | null; autenticacao: string
   login_origem: 'whatsapp' | 'gestor' | null
   avisos?: string[]   // avisos de jornada (intervalo, hora extra, interjornada) — a marcação vale
+  sem_localizacao?: boolean   // app ou WhatsApp sem coordenada (migration 160)
+  aviso_gestor?: 'avisado' | 'limitado' | 'sem_destinatario' | 'falhou'
+  aviso_gestor_texto?: string   // texto ao funcionário, montado no banco
 }
 
 // Painel: acompanhamento do ponto pelo gestor (backlog 090, migration 56)

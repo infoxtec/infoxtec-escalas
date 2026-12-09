@@ -6031,7 +6031,145 @@ begin
   perform pg_temp.ok(v_ok, '[T97] leitura viu a janela de envio');
   perform set_config('request.jwt.claims', '{"email":"qa-admin@teste.local","role":"authenticated","aal":"aal2"}', true);
 end $$;
-select 'REGRESSÃO OK: T1 a T97' as resultado,
+-- T98 marcação sem localização (migration 160, decisão 140): app e WhatsApp gravam sem coordenada, o gestor é avisado
+-- (WhatsApp sem repetir número e e-mail sensível com assunto sem nome), limite de avisos, falha do aviso não desfaz a
+-- marcação, sem destinatário não promete aviso, frase solta ou citando outra mensagem não marca
+do $$
+declare
+  c1 constant uuid := '00000000-0000-0000-0000-000000000001';
+  v_emp uuid := (select id from empresas where cnpj = '95729595000127');
+  v_emp2 uuid := (select id from empresas where cnpj = '95729595000208');
+  v_f uuid; v_g uuid; v_h uuid; v_w uuid; v_sup uuid; c jsonb; r jsonb; v_tok text; v_n int; v_ok boolean; v_def text;
+  v_ae int;
+begin
+  perform set_config('request.jwt.claims', '{"email":"qa-admin@teste.local","role":"authenticated","aal":"aal2"}', true);
+  perform set_config('request.headers', '{"x-conta":"00000000-0000-0000-0000-000000000001"}', true);
+  insert into tecnicos (nome, telefone_e164, ativo, opt_in, cpf, empresa_id, conta_id) values
+    ('QA T98 Ana Souza', '5579900009801', true, true, pg_temp.cpf('989898981'), v_emp, c1) returning id into v_f;
+  insert into tecnicos (nome, telefone_e164, ativo, opt_in, cpf, empresa_id, conta_id) values
+    ('QA T98 Gil', '5579900009802', true, true, pg_temp.cpf('989898982'), v_emp, c1) returning id into v_g;
+  insert into tecnicos (nome, telefone_e164, ativo, opt_in, cpf, empresa_id, conta_id) values
+    ('QA T98 Hugo', '5579900009803', true, true, pg_temp.cpf('989898983'), v_emp2, c1) returning id into v_h;
+  insert into tecnicos (nome, telefone_e164, ativo, opt_in, cpf, empresa_id, conta_id) values
+    ('QA T98 Wal', '5579900009804', true, true, pg_temp.cpf('989898984'), v_emp, c1) returning id into v_w;
+  insert into tecnicos (nome, telefone_e164, ativo, opt_in, is_supervisor, empresa_id, conta_id) values
+    ('QA T98 Supervisora', '5579988009809', true, true, true, v_emp, c1) returning id into v_sup;
+  -- o admin da conta com o mesmo WhatsApp da supervisora (sem o 9): recebe uma vez só
+  update conta_membros set telefone_e164 = '557988009809', recebe_avisos = true where conta_id = c1 and email = 'qa-admin@teste.local';
+
+  -- a regra da tabela
+  perform pg_temp.ok(not exists (select 1 from pg_constraint where conrelid = 'interno.ponto_marcacoes'::regclass
+                                  and pg_get_constraintdef(oid) like '%canal = ''ura''::text) OR (latitude IS NOT NULL)%')
+                     and exists (select 1 from pg_constraint where conname = 'ponto_marcacoes_sem_coordenada_check' and convalidated),
+                     '[T98] regras de localização da tabela');
+
+  -- registrar direto: grava sem coordenada (meia coordenada e precisão caem), devolve a marca e não avisa
+  select count(*) into v_n from alertas_email;
+  c := fn_ponto_registrar(v_g, 'entrada', 'app', -12.93, null, 15, '{}');
+  perform pg_temp.ok((c->>'sem_localizacao')::boolean and (select latitude is null and longitude is null and precisao_m is null
+                       and dentro_area is null from ponto_marcacoes where id = (c->>'marcacao_id')::uuid), '[T98] meia coordenada: ' || c::text);
+  perform pg_temp.ok((select count(*) from alertas_email) = v_n and not exists (select 1 from alertas_enviados
+                       where tipo = 'ponto_sem_local_' || (c->>'marcacao_id')), '[T98] o registrar avisou sozinho');
+  c := fn_ponto_registrar(v_g, 'saida', 'ura', null, null, null, '{}');
+  perform pg_temp.ok(not (c->>'sem_localizacao')::boolean, '[T98] URA marcada como sem localização');
+  v_ok := false;
+  begin perform fn_ponto_registrar(v_g, 'saida', 'app', 1000, 10, 5, '{}'); exception when others then v_ok := sqlerrm like 'Localização inválida%'; end;
+  perform pg_temp.ok(v_ok, '[T98] coordenada fora da faixa aceita');
+
+  -- app sem localização: grava, avisa supervisora/admin (um WhatsApp) e o e-mail do admin; o funcionário não recebe
+  c := app_ponto_gerar_codigo(v_f);
+  v_tok := ponto_entrar((select cpf from tecnicos where id = v_f), c->>'codigo')->>'token';
+  select count(*) into v_n from alertas_email;
+  c := ponto_bater(v_tok, 'entrada', null, null, null, 'qa');
+  perform pg_temp.ok(c->>'aviso_gestor' = 'avisado' and c->>'aviso_gestor_texto' like '%o seu gestor foi avisado%'
+                     and (c->>'sem_localizacao')::boolean, '[T98] app sem localização: ' || c::text);
+  perform pg_temp.ok((select (length(v) - length(replace(v, 'Ponto registrado sem localização', ''))) / length('Ponto registrado sem localização')
+                       from qa where k = 'w62:5579988009809') = 1, '[T98] WhatsApp ao gestor: um só para o mesmo número');
+  perform pg_temp.ok((select v like '%· QA*%' and v like '%Entrada em % pelo app (NSR %' and v not like '%Souza%' and v not like '%CPF%'
+                       from qa where k = 'w62:5579988009809'), '[T98] texto ao gestor: '
+                       || coalesce((select v from qa where k = 'w62:5579988009809'), 'nenhum'));
+  perform pg_temp.ok(not exists (select 1 from qa where k = 'w62:557988009809')
+                     and not exists (select 1 from qa where k = 'w62:5579900009801' and v like '%Ponto registrado sem localização%'),
+                     '[T98] WhatsApp ao número errado');
+  perform pg_temp.ok((select count(*) from alertas_email) = v_n + 1
+                     and (select sensivel and para @> array['qa-admin@teste.local'] and assunto = 'Trilha: marcação de ponto sem localização'
+                            and not exists (select 1 from unnest(para) e where e like 'qa-leitura%')
+                          from alertas_email order by id desc limit 1), '[T98] e-mail ao gestor');
+  perform pg_temp.ok((select enviado and (detalhe->>'whatsapp')::int = 1 from alertas_enviados
+                       where tipo = 'ponto_sem_local_' || (c->>'marcacao_id')), '[T98] rastro do aviso');
+  -- a segunda em menos de 10 minutos não avisa de novo, e o comprovante diz que o gestor já sabe
+  select count(*) into v_n from alertas_email;
+  c := ponto_bater(v_tok, 'saida_almoco', null, null, null, 'qa');
+  perform pg_temp.ok(c->>'aviso_gestor' = 'limitado' and c->>'aviso_gestor_texto' like '%já foi avisado%'
+                     and (select count(*) from alertas_email) = v_n, '[T98] limite de avisos: ' || c::text);
+  -- com localização, nada muda
+  c := ponto_bater(v_tok, 'volta_almoco', -12.930101, -38.450101, 10, 'qa');
+  perform pg_temp.ok(not (c->>'sem_localizacao')::boolean and not c ? 'aviso_gestor', '[T98] com localização: ' || c::text);
+
+  -- a plataforma não vê os avisos das contas
+  perform pg_temp.ok((select prosrc like '%where para is null%' from pg_proc where oid = 'public.app_plataforma_alertas()'::regprocedure),
+                     '[T98] alertas da plataforma sem filtro');
+
+  -- sem destinatário (empresa sem supervisor, membros sem avisos): grava, não enfileira e pede para avisar o gestor
+  update conta_membros set recebe_avisos = false where conta_id = c1;
+  c := app_ponto_gerar_codigo(v_h);
+  v_tok := ponto_entrar((select cpf from tecnicos where id = v_h), c->>'codigo')->>'token';
+  select count(*) into v_n from alertas_email;
+  c := ponto_bater(v_tok, 'entrada', null, null, null, 'qa');
+  perform pg_temp.ok(c->>'aviso_gestor' = 'sem_destinatario' and c->>'aviso_gestor_texto' like '%Avise o seu gestor%'
+                     and (select count(*) from alertas_email) = v_n, '[T98] sem destinatário: ' || c::text);
+  update conta_membros set recebe_avisos = true where conta_id = c1;
+
+  -- falha no aviso: a marcação fica, o NSR anda e fica o rastro (sem dado pessoal)
+  v_def := pg_get_functiondef('interno.fn_ponto_avisar_sem_local(uuid)'::regprocedure);
+  execute $f$create or replace function interno.fn_ponto_avisar_sem_local(p_marcacao uuid) returns text language plpgsql
+    set search_path to 'interno', 'public', 'extensions', 'pg_temp' as $b$ begin raise exception 'QA T98 falha'; end $b$ $f$;
+  c := app_ponto_gerar_codigo(v_w);
+  v_tok := ponto_entrar((select cpf from tecnicos where id = v_w), c->>'codigo')->>'token';
+  c := ponto_bater(v_tok, 'entrada', null, null, null, 'qa');
+  execute v_def;
+  perform pg_temp.ok(c->>'aviso_gestor' = 'falhou' and exists (select 1 from ponto_marcacoes where id = (c->>'marcacao_id')::uuid)
+                     and (select not enviado and detalhe = '{"erro":"P0001"}'::jsonb from alertas_enviados
+                           where tipo = 'ponto_sem_local_' || (c->>'marcacao_id')), '[T98] falha do aviso: ' || c::text);
+  -- o aviso que falhou não conta no limite: a marcação seguinte, em menos de 10 minutos, avisa
+  c := ponto_bater(v_tok, 'saida_almoco', null, null, null, 'qa');
+  perform pg_temp.ok(c->>'aviso_gestor' = 'avisado', '[T98] falha contou como aviso: ' || c::text);
+  perform pg_temp.ok((select 'lock_timeout=1s' = any(proconfig) from pg_proc where oid = 'interno.fn_ponto_avisar_sem_local(uuid)'::regprocedure),
+                     '[T98] lock_timeout do aviso');
+
+  -- WhatsApp: frase solta e citação não marcam; "Sem localização!" marca, fecha a conversa e o comprovante promete o aviso
+  update tecnicos set telefone_e164 = '5579900009805' where id = v_g;   -- telefone novo para ler só esta conversa
+  perform fn_ponto_wh(pg_temp.msg('5579900009805', 'T98W1', '{"conversation":"ponto"}'));
+  r := fn_ponto_wh(pg_temp.msg('5579900009805', 'T98W2', '{"conversation":"4"}'));
+  perform pg_temp.ok(r->>'acao' = 'ponto_pediu_localizacao'
+                     and (select v like '%Escreva *sem localização*%' from qa where k = 'w62:5579900009805'), '[T98] pedido de localização: ' || r::text);
+  select count(*) into v_n from ponto_marcacoes where tecnico_id = v_g;
+  perform fn_ponto_wh(pg_temp.msg('5579900009805', 'T98W3', '{"extendedTextMessage":{"text":"sem gps","contextInfo":{"stanzaId":"X"}}}'));
+  r := fn_ponto_wh(pg_temp.msg('5579900009805', 'T98W4', '{"conversation":"sim"}'));
+  perform fn_ponto_wh(pg_temp.msg('5579900009805', 'T98W4b', '{"conversation":"4"}'));
+  perform fn_ponto_wh(pg_temp.msg('5579900009805', 'T98W5', '{"conversation":"não consigo"}'));
+  perform pg_temp.ok((select count(*) from ponto_marcacoes where tecnico_id = v_g) = v_n, '[T98] frase solta ou citação marcou');
+  perform fn_ponto_wh(pg_temp.msg('5579900009805', 'T98W6', '{"conversation":"4"}'));
+  r := fn_ponto_wh(pg_temp.msg('5579900009805', 'T98W7', '{"conversation":"Sem localização!"}'));
+  -- (o Gil já marcou sem localização há menos de 10 minutos, pelo registrar direto, sem aviso: este avisa)
+  perform pg_temp.ok(r->>'acao' = 'ponto_registrado_sem_local' and r->>'aviso_gestor' = 'avisado'
+                     and (select count(*) from ponto_marcacoes where tecnico_id = v_g and tipo = 'saida' and canal = 'whatsapp'
+                            and latitude is null and origem->>'msg_id' = 'T98W7') = 1
+                     and not exists (select 1 from ponto_conversas where tecnico_id = v_g and expira_em > now())
+                     and (select v like '%📍 Sem localização: ponto registrado normalmente; o seu gestor foi avisado.%'
+                                and v like '%CPF ***.%' from qa where k = 'w62:5579900009805'),
+                     '[T98] WhatsApp sem localização: ' || r::text);
+  select count(*) into v_n from ponto_marcacoes where tecnico_id = v_g;
+  perform fn_ponto_wh(pg_temp.msg('5579900009805', 'T98W7', '{"conversation":"Sem localização!"}'));
+  perform pg_temp.ok((select count(*) from ponto_marcacoes where tecnico_id = v_g) = v_n, '[T98] reentrega marcou de novo');
+
+  perform pg_temp.ok(not has_function_privilege('anon', 'interno.fn_ponto_avisar_sem_local(uuid)', 'execute')
+                     and not has_function_privilege('authenticated', 'interno.fn_ponto_avisar_sem_local_seguro(uuid)', 'execute')
+                     and has_function_privilege('anon', 'public.ponto_bater(text,text,numeric,numeric,integer,text)', 'execute'),
+                     '[T98] permissões');
+  update conta_membros set telefone_e164 = null where conta_id = c1 and email = 'qa-admin@teste.local';
+end $$;
+select 'REGRESSÃO OK: T1 a T98' as resultado,
        (select v from qa where k = 't5_seg') as t5_2000_marcacoes_seg,
        (select v from qa where k = 't6_seg') as t6_300_mensagens_seg;
 rollback;

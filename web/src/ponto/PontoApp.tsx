@@ -164,6 +164,8 @@ function Painel({ token, onSair }: { token: string; onSair: () => void }) {
   const [erro, setErro] = useState<string | null>(null)
   const [batendo, setBatendo] = useState<PontoTipo | null>(null)
   const [comprovante, setComprovante] = useState<PontoComprovante | null>(null)
+  // localização falhou: o funcionário pode registrar sem ela (decisão 140); o gestor recebe um aviso na hora
+  const [semLocal, setSemLocal] = useState<PontoTipo | null>(null)
   // link do WhatsApp do espelho mensal: /ponto?espelho=id abre direto nele (decisão 82)
   const [espelhoLink] = useState(() => new URLSearchParams(window.location.search).get('espelho'))
   const [aba, setAba] = useState<'ponto' | 'ajuste' | 'espelho'>(() => espelhoLink ? 'espelho' : 'ponto')
@@ -183,11 +185,15 @@ function Painel({ token, onSair }: { token: string; onSair: () => void }) {
   // aparece depois, no comprovante, como aviso informativo
   const escolher = (tipo: PontoTipo) => bater(tipo)
 
-  const bater = async (tipo: PontoTipo) => {
-    setErro(null); setBatendo(tipo)
+  const bater = async (tipo: PontoTipo, comLocal = true) => {
+    setErro(null); setSemLocal(null); setBatendo(tipo)
     try {
-      const p = await posicao()
-      const c = await ponto.bater(token, tipo, p.coords.latitude, p.coords.longitude, Math.round(p.coords.accuracy), APP_VERSAO)
+      let p: GeolocationPosition | null = null
+      if (comLocal) {
+        try { p = await posicao() } catch (e) { setErro(erroMsg(e)); setSemLocal(tipo); return }
+      }
+      const c = await ponto.bater(token, tipo, p?.coords.latitude ?? null, p?.coords.longitude ?? null,
+        p ? Math.round(p.coords.accuracy) : null, APP_VERSAO)
       setComprovante(c); await carregar()
     } catch (e) {
       const m = erroMsg(e)
@@ -244,6 +250,14 @@ function Painel({ token, onSair }: { token: string; onSair: () => void }) {
       </div>
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5" /> A localização é registrada só no momento da marcação.</p>
       {erro && <ErrorBox>{erro}</ErrorBox>}
+      {semLocal && !batendo && (
+        <div className="space-y-2 rounded-lg border p-3">
+          <Button variant="outline" className="w-full" onClick={() => void bater(semLocal, false)}>
+            <MapPin className="h-4 w-4" /> Registrar {LABEL[semLocal].toLowerCase()} sem localização
+          </Button>
+          <p className="text-xs text-muted-foreground">O ponto vale normalmente. Como vai sem localização, o seu gestor recebe um aviso na hora.</p>
+        </div>
+      )}
 
       <section className="rounded-xl border bg-card">
         <h2 className="border-b px-4 py-2 text-sm font-semibold">Minhas marcações (7 dias)</h2>
@@ -300,6 +314,11 @@ function Comprovante({ c, token, onFechar }: { c: PontoComprovante; token: strin
         {c.dentro_area === false && (
           <p className="flex items-start gap-1.5 rounded-md bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
             <XCircle className="mt-0.5 h-4 w-4 shrink-0" /> Você está a {c.distancia_m} m do local. A marcação foi registrada normalmente e o gestor será avisado.
+          </p>
+        )}
+        {c.sem_localizacao && (
+          <p className="flex items-start gap-1.5 rounded-md bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0" /> {c.aviso_gestor_texto ?? 'Sem localização: ponto registrado normalmente.'}
           </p>
         )}
         {c.avisos?.map((a, i) => a.startsWith('🍽️') ? (

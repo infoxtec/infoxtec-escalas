@@ -34,7 +34,8 @@ export const ponto = {
   // hora do servidor para o relógio do app (Anexo IX, item 3; migration 158)
   hora: (token: string) => rpc<{ agora_ms: number; fuso: string }>('ponto_hora', { p_token: token }),
   registrarCiencia: (token: string, versaoAviso: string) => rpc<void>('ponto_registrar_ciencia', { p_token: token, p_versao_aviso: versaoAviso }),
-  bater: (token: string, tipo: PontoTipo, lat: number, lng: number, precisao: number, appVersao: string) =>
+  // sem localização: lat, lng e precisão nulos (decisão 140, migration 160): a marcação vale e o gestor é avisado
+  bater: (token: string, tipo: PontoTipo, lat: number | null, lng: number | null, precisao: number | null, appVersao: string) =>
     rpc<PontoComprovante>('ponto_bater', { p_token: token, p_tipo: tipo, p_lat: lat, p_lng: lng, p_precisao: precisao, p_app_versao: appVersao }),
   avisoPrevio: (token: string, tipo: PontoTipo) => rpc<string | null>('ponto_aviso_previo', { p_token: token, p_tipo: tipo }),
   minhasMarcacoes: (token: string, dias: number) => rpc<PontoMarcacao[]>('ponto_minhas_marcacoes', { p_token: token, p_dias: dias }),

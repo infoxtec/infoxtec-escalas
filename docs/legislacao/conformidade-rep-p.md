@@ -14,7 +14,7 @@ Legenda: **Atende** · **Falta** (bloqueia a assinatura) · **Conferir** (precis
 
 | # | Exigência | Artigo | Situação | Evidência ou o que falta |
 |---|---|---|---|---|
-| 1 | Registrar fielmente; vedado restringir a marcação, marcação automática, exigir autorização prévia para hora extra e permitir alterar o registrado; vedados "parametrizações e bloqueios na marcação" (apreensão pelo auditor) | 74 e 98 | **Falta** | Atende: sem marcação automática; hora extra não exige autorização para marcar (decisão 100); ajuste não altera a original (migration 65); marcações imutáveis (migration 54). **Falta: dois bloqueios** — a recusa durante afastamento médico (decisão 60, migration 69) e a recusa no WhatsApp sem localização. **Decisão do responsável (16/11, decisão 140):** o afastado **continua bloqueado** (risco dos Arts. 74 e 98 apontado pelo `juridico` e aceito pelo responsável); sem localização, o funcionário é informado de que o gestor será avisado e o gestor é avisado por e-mail e WhatsApp |
+| 1 | Registrar fielmente; vedado restringir a marcação, marcação automática, exigir autorização prévia para hora extra e permitir alterar o registrado; vedados "parametrizações e bloqueios na marcação" (apreensão pelo auditor) | 74 e 98 | **Falta** | Atende: sem marcação automática; hora extra não exige autorização para marcar (decisão 100); ajuste não altera a original (migration 65); marcações imutáveis (migration 54). marcação sem localização no app e no WhatsApp é gravada, sinalizada no painel e avisada ao gestor por e-mail e WhatsApp, sem recusa (decisões 140 e 142, migration 160, painel 3.77.0; "Atende" para este ponto depois de aplicada na produção). **Falta: um bloqueio** — a recusa durante afastamento médico (decisões 60 e 140, migration 69); risco dos Arts. 74 e 98 (apreensão pelo auditor, prova da jornada) apontado pelo `juridico` e aceito pelo responsável (decisão 58) |
 | 1a | Registro fiel da hora: no WhatsApp a hora é a da chegada ao servidor | 74 | **Conferir** | Medir o atraso da fila e sinalizar ao gestor quando passar de um limite (cautela) |
 | 1b | REP-P usado exclusivamente para o registro de jornada | 78 | **Conferir** | O Trilha também faz escalas: o registro no INPI e o identificador devem apontar o módulo de ponto como programa separado |
 | 2 | REP-P em servidor ou nuvem, com certificado de registro no INPI | 78 e 91 | **Falta** | Registro do programa no INPI (e-Software) não feito (item 078) |
@@ -58,8 +58,10 @@ Legenda: **Atende** · **Falta** (bloqueia a assinatura) · **Conferir** (precis
 1. **Certificado do INPI** (e-Software): processo em andamento não basta (Arts. 78, 79 VII e 91). Responsável: pedido
    previsto para **janeiro de 2027** — até o certificado, não há Atestado e o ponto não pode ser usado oficialmente
    como REP-P (Art. 89 §4º).
-2. **Retirar os dois bloqueios** (afastamento e WhatsApp sem localização): aceitar e sinalizar (Arts. 74 e 98). Muda
-   a decisão 60: responsável.
+2. **Retirar o bloqueio do afastamento**: aceitar e sinalizar (Arts. 74 e 98). Muda a decisão 60: responsável. O de
+   localização saiu na migration 160 (decisão 142). Enquanto o do afastamento existir, a linha 1 fica "Falta" e o
+   Atestado não pode afirmar que o programa atende os arts. 72 a 101: decidir **antes** de janeiro de 2027, com o parecer
+   do advogado (item 076).
 3. **Relógio com segundos no app**; WhatsApp e URA mostram ou falam a hora do servidor antes de gravar.
 4. **Comprovante em PDF assinado (PAdES)**, com o hash igual ao do AFD. Hipótese do `juridico`: assinar quando o
    comprovante é aberto pode bastar. Onde fica o certificado: CTO e `seguranca`.
@@ -69,6 +71,7 @@ Legenda: **Atende** · **Falta** (bloqueia a assinatura) · **Conferir** (precis
 8. Conferir Art. 79 IV, Art. 80 II e III, Art. 84 campo a campo, NSR por estabelecimento, Arts. 100 e 101.
 9. **e-CPF**; preencher e assinar o(s) Atestado(s) em PDF/PAdES.
 
-**Se não ficar pronto em 01/12** (`juridico`): adiar o uso oficial e manter o controle atual (registro manual é
-permitido, CLT art. 74 §2º; trabalho externo, §3º), evitando dois registros que se contradigam. Assinar o Atestado
+**Caminho A** (responsável, 09/12, decisão 142): uso oficial só depois do certificado do INPI e do Atestado assinado;
+até lá, o controle atual (registro manual é permitido, CLT art. 74 §2º; trabalho externo, §3º) e o Trilha como
+auxiliar, evitando dois registros que se contradigam. Assinar o Atestado
 sabendo que algo falta é risco penal e pessoal do signatário (Código Penal, art. 299).
