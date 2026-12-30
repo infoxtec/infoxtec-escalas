@@ -2258,7 +2258,8 @@ responsável, decisão 58).*
   selo nunca geram falta, desconto ou ocorrência sozinhos.
 - **Limite conhecido** (`seguranca`): o app aceita a coordenada que o aparelho informa; quem quiser fraudar manda a
   coordenada do local e não dispara aviso. O aviso pega a falta de localização, não a falsa.
-- Pendências (`seguranca`): **antes da produção**, o aviso de privacidade do funcionário passa a citar o envio do
-  primeiro nome, tipo e hora da marcação sem localização ao gestor (WhatsApp e e-mail); **até 31/12**, a limpeza do texto
+- Pendências (`seguranca`): ~~antes da produção, o aviso de privacidade cita o aviso ao gestor~~ — feito em 30/12 (aviso
+  v6, painel 3.78.0, que também troca o "ponto oficial em 01/12" pela fase de implantação do caminho A; texto do
+  `juridico` em `docs/modulo-registro-de-ponto/aviso-de-privacidade.md`); **até 31/12**, a limpeza do texto
   sensível de `alertas_email` vai para o cron (hoje só roda quando entra outro e-mail, e o texto pode durar mais de 1 h);
   sem prazo: contagem de marcações sem localização por funcionário no painel (30 dias).
