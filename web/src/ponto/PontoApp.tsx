@@ -13,8 +13,9 @@ import type { PontoComprovante, PontoEu, PontoMarcacao, PontoMeuPedido, PontoTip
 // Login por CPF + código no WhatsApp; o token fica só neste aparelho; sessão única no banco.
 
 const CHAVE_TOKEN = 'trilha.ponto.token'
-// v5: início do ponto oficial em 01/12/2026, depois do reinício do módulo (decisão 138): todos dão ciência de novo
-const VERSAO_AVISO = 'v5-2026-12-01'
+// v6: fase de implantação (caminho A, decisão 142) e aviso ao gestor na marcação sem localização (decisões 140 e 142):
+// todos dão ciência de novo
+const VERSAO_AVISO = 'v6-2026-12-30'
 const APP_VERSAO = __APP_VERSION__
 
 const TIPOS: { id: PontoTipo; label: string }[] = [
@@ -344,9 +345,10 @@ function Aviso({ empresa, onCiente }: { empresa: string; onCiente: () => Promise
   return (
     <div className="space-y-3 rounded-xl border bg-card p-5 text-sm">
       <div className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" /><h1 className="text-base font-semibold">Aviso de privacidade</h1></div>
-      <p><strong>{empresa}</strong> registra a sua jornada de trabalho para cumprir a obrigação legal do art. 74 da CLT e da Portaria MTP 671/2021.</p>
-      <p><strong>O registro de ponto oficial começa em 01/12/2026.</strong> Os registros anteriores eram testes do sistema e foram apagados: não valem para a sua jornada.</p>
-      <p>Em cada marcação guardamos: nome, CPF, data e hora (do servidor, na hora legal brasileira), tipo da marcação, canal e <strong>a sua localização no momento da marcação</strong> — nunca de forma contínua. A localização serve para confirmar o local de trabalho e prevenir fraude. Para mostrar ao gestor o bairro e a cidade, a localização arredondada (cerca de 100 metros), sem nada que identifique você, é consultada no OpenStreetMap, serviço público no Reino Unido. Não coletamos foto sua nem biometria. Para proteger o seu acesso, o endereço de internet (IP) de cada tentativa de entrada fica guardado por 30 dias.</p>
+      <p><strong>{empresa}</strong> registra a sua jornada de trabalho para cumprir a obrigação legal de controle de ponto (CLT, art. 74).</p>
+      <p><strong>Fase de implantação.</strong> O Trilha ainda está concluindo o registro e o atestado técnico exigidos para o ponto eletrônico. Até lá, o controle de ponto da empresa continua sendo o atual, e o Trilha funciona como apoio. As suas marcações aqui registram a sua jornada e ficam guardadas: marque normalmente e siga as orientações da empresa sobre o controle atual. Os registros de teste feitos até 13/11/2026 foram apagados.</p>
+      <p>Em cada marcação guardamos: nome, CPF, data e hora (do servidor, na hora legal brasileira), tipo da marcação, canal e, quando o celular envia, <strong>a sua localização no momento da marcação</strong>, nunca de forma contínua. A localização serve para confirmar o local de trabalho. Para mostrar ao gestor o bairro e a cidade, a localização arredondada (cerca de 100 metros), sem nada que identifique você, é consultada no OpenStreetMap, serviço público no Reino Unido. Não coletamos foto sua nem biometria. Para proteger o seu acesso, o endereço de internet (IP) de cada tentativa de entrada fica guardado por 30 dias.</p>
+      <p><strong>Marcação sem localização.</strong> Se o celular não conseguir enviar a localização, você pode marcar mesmo assim, pelo app ou pelo WhatsApp, e o ponto vale normalmente. Nesse caso, o seu gestor recebe na hora um aviso por WhatsApp e por e-mail com o seu primeiro nome, o tipo da marcação, a data e a hora, o canal e o número da marcação (NSR). O aviso não leva o seu CPF e, sozinho, não gera falta nem desconto.</p>
       <p><strong>Justificativas com documento.</strong> Se você pedir um ajuste por falta (atestado, certidão, convocação), o documento que você enviar fica guardado <strong>criptografado</strong>, para cumprir a lei trabalhista e permitir a defesa de direitos (LGPD art. 11, II, a e d). Só as pessoas autorizadas pelo seu empregador para ver atestados abrem o documento, sem baixar, e cada abertura fica registrada. Não precisa informar a doença nem o CID. A foto é reduzida no seu celular antes do envio, o que tira dela a localização.</p>
       <p>Os dados ficam guardados por 5 anos (prazo da prescrição trabalhista). A Infoxtec Tecnologia e Serviços Ltda opera o sistema em nome do seu empregador. Você pode pedir acesso e correção ao seu empregador, e suas marcações ficam disponíveis neste app.</p>
       <Button className="w-full" disabled={ocupado} onClick={async () => { setOcupado(true); try { await onCiente() } finally { setOcupado(false) } }}>

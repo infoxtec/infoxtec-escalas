@@ -57,3 +57,26 @@ internet (IP) e o tipo de aparelho, para comprovar a ciência do funcionário. A
 exercício regular de direitos em processo judicial ou administrativo (LGPD art. 7º, VI), para provar a ciência do
 espelho, pelo mesmo prazo do ponto (5 anos). A folha assinada só é aberta no painel por quem faz o RH (permissão dada por nome), e cada abertura fica registrada (decisão 86). A cópia da folha e a prova da assinatura podem ser extraídas para a defesa em processo judicial ou administrativo (LGPD art. 7º, VI); cada extração também fica registrada. A conferência pública do QR do espelho não mostra o desenho, o nome nem o CPF. A
 informação é dada na própria tela de assinatura.
+
+## Versão v6 (30/12/2026): fase de implantação e marcação sem localização
+
+Texto do app trocado (`VERSAO_AVISO = 'v6-2026-12-30'`, painel 3.78.0; todo funcionário dá ciência de novo). Redação do
+`juridico`; pendente o parecer do advogado (item 076) sobre o controle em paralelo no caminho A.
+
+- **1º parágrafo:** sai a Portaria 671 (pelo caminho A, decisão 142, o Trilha ainda não é o REP-P da empresa): "registra
+  a sua jornada de trabalho para cumprir a obrigação legal de controle de ponto (CLT, art. 74)".
+- **Sai** "O registro de ponto oficial começa em 01/12/2026"; **entra**:
+  > **Fase de implantação.** O Trilha ainda está concluindo o registro e o atestado técnico exigidos para o ponto
+  > eletrônico. Até lá, o controle de ponto da empresa continua sendo o atual, e o Trilha funciona como apoio. As suas
+  > marcações aqui registram a sua jornada e ficam guardadas: marque normalmente e siga as orientações da empresa sobre o
+  > controle atual. Os registros de teste feitos até 13/11/2026 foram apagados.
+- **Localização:** "quando o celular envia" (deixou de ser obrigatória, decisão 140) e sai "prevenir fraude" (não
+  presumir má-fé, decisão 142).
+- **Novo:**
+  > **Marcação sem localização.** Se o celular não conseguir enviar a localização, você pode marcar mesmo assim, pelo app
+  > ou pelo WhatsApp, e o ponto vale normalmente. Nesse caso, o seu gestor recebe na hora um aviso por WhatsApp e por
+  > e-mail com o seu primeiro nome, o tipo da marcação, a data e a hora, o canal e o número da marcação (NSR). O aviso não
+  > leva o seu CPF e, sozinho, não gera falta nem desconto.
+
+Base legal do aviso ao gestor: obrigação legal de controle de jornada (LGPD art. 7º, II) com legítimo interesse na
+integridade do registro (art. 7º, IX), a confirmar pelo `seguranca`.
