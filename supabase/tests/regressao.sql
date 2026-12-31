@@ -6169,7 +6169,36 @@ begin
                      '[T98] permissões');
   update conta_membros set telefone_e164 = null where conta_id = c1 and email = 'qa-admin@teste.local';
 end $$;
-select 'REGRESSÃO OK: T1 a T98' as resultado,
+-- T99 limpeza dos e-mails de alerta pela rotina (migration 161): o vigia do motor limpa o texto sensível com mais de 1 h
+-- e as linhas com mais de 90 dias; o envio do alerta não limpa mais
+do $$
+declare v_s bigint; v_n bigint; v_v bigint; v_l bigint; v_ok boolean;
+begin
+  insert into alertas_email (assunto, texto, sensivel, criado_em) values ('QA T99 sensível', 'Nome QA T99', true, now() - interval '2 hours')
+    returning id into v_s;
+  insert into alertas_email (assunto, texto, sensivel, criado_em) values ('QA T99 recente', 'Nome QA T99 recente', true, now() - interval '10 minutes')
+    returning id into v_n;
+  insert into alertas_email (assunto, texto, criado_em) values ('QA T99 velho', 'texto velho', now() - interval '91 days')
+    returning id into v_v;
+  insert into alertas_email (assunto, texto, sensivel, criado_em)
+    values ('QA T99 limpo', '(conteúdo sensível removido depois do envio)', true, now() - interval '3 hours') returning id into v_l;
+  perform interno.fn_alerta_email('QA T99 novo', 'texto novo');
+  perform pg_temp.ok((select texto = 'Nome QA T99' from alertas_email where id = v_s) and exists (select 1 from alertas_email where id = v_v),
+                     '[T99] o envio do alerta ainda limpa');
+  perform interno.fn_vigiar_motor();
+  perform pg_temp.ok((select texto = '(conteúdo sensível removido)' from alertas_email where id = v_s), '[T99] sensível de 2 h ficou');
+  perform pg_temp.ok((select texto = 'Nome QA T99 recente' from alertas_email where id = v_n), '[T99] sensível recente apagado antes de 1 h');
+  perform pg_temp.ok(not exists (select 1 from alertas_email where id = v_v), '[T99] linha de 91 dias ficou');
+  perform pg_temp.ok((select texto = '(conteúdo sensível removido depois do envio)' from alertas_email where id = v_l),
+                     '[T99] linha já limpa foi regravada');
+  perform pg_temp.ok(interno.fn_alerta_email_limpar() = 0, '[T99] segunda limpeza ainda mudou linhas');
+  perform pg_temp.ok((select 'lock_timeout=2s' = any(proconfig) from pg_proc where oid = 'interno.fn_alerta_email_limpar()'::regprocedure)
+                     and not has_function_privilege('authenticated', 'interno.fn_alerta_email_limpar()', 'execute')
+                     and not has_function_privilege('anon', 'interno.fn_alerta_email_limpar()', 'execute')
+                     and not has_function_privilege('service_role', 'interno.fn_alerta_email_limpar()', 'execute'),
+                     '[T99] lock_timeout e permissões da limpeza');
+end $$;
+select 'REGRESSÃO OK: T1 a T99' as resultado,
        (select v from qa where k = 't5_seg') as t5_2000_marcacoes_seg,
        (select v from qa where k = 't6_seg') as t6_300_mensagens_seg;
 rollback;
