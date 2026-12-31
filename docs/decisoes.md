@@ -2262,4 +2262,5 @@ responsável, decisão 58).*
   v6, painel 3.78.0, que também troca o "ponto oficial em 01/12" pela fase de implantação do caminho A; texto do
   `juridico` em `docs/modulo-registro-de-ponto/aviso-de-privacidade.md`); ~~até 31/12, a limpeza do texto
   sensível de `alertas_email` vai para o cron~~ — feito em 31/12 (migration 161: o vigia do motor limpa a cada 5 minutos);
-  sem prazo: contagem de marcações sem localização por funcionário no painel (30 dias).
+  ~~sem prazo: contagem de marcações sem localização por funcionário no painel (30 dias)~~ — feito em 31/12 (migration
+  162, painel 3.79.0).

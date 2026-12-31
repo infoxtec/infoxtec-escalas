@@ -1082,6 +1082,15 @@ Regressão: T43.
 - `ponto_verificar_espelho(p_codigo)`: conferência pública do QR (anon, sem sessão — exceção no CI), devolve
   só registro, empresa, CNPJ, mês, emissão, integridade e assinatura; nenhum nome, CPF ou horário. Teste T35.
 
+### Migration 162 (31/12): contagem de marcações sem localização por funcionário (decisão 142)
+
+- `public.app_ponto_sem_local(p_dias default 30)` (admin e gestor; o leitura não vê, como o selo da lista de
+  marcações): por funcionário ativo da conta, quantas marcações de app e WhatsApp sem coordenada nos últimos dias (1 a
+  90) e a data e hora da última, no fuso da empresa. Não gera falta nem desconto.
+- Índice parcial `ponto_marcacoes_sem_coord_idx` (`conta_id`, `momento`, só app e WhatsApp sem coordenada).
+- Painel 3.79.0: selo "N sem localização em 30 dias" na aba Hoje do Registro de Ponto.
+- Teste T100 na regressão.
+
 ### Migration 161 (31/12): limpeza dos e-mails de alerta pela rotina (decisão 142, pendência do `seguranca`)
 
 - `interno.fn_alerta_email_limpar()` (`lock_timeout` 2s): troca por "(conteúdo sensível removido)" o texto dos e-mails
