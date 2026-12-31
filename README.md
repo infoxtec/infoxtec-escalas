@@ -276,4 +276,5 @@ O painel é publicado pela Vercel com Root Directory `web` e as duas variáveis 
 - [ ] AFD oficial e AEJ pelo leiaute de 2021: registros de empresa e de empregado no mesmo NSR das marcações, AFD completo, AEJ por até 31 dias, CPF do responsável, assinatura fora do painel; em conferência até a contadora validar contra o gov.br (migration 157, painel 3.74.0, decisão 139; produção em 08/12)
 - [x] Relógio no app do ponto com a hora oficial do servidor, em horas, minutos e segundos (migration 158, painel 3.75.0, decisão 140; produção em 08/12)
 - [x] Aviso ao programar fora do envio automático (06h às 21h), com orientação para o envio forçado (migration 159, painel 3.76.0, decisão 141; produção em 08/12)
-- [ ] Marcação sem localização vale: o app e o WhatsApp registram e o gestor recebe aviso na hora por WhatsApp e e-mail (migration 160, painel 3.77.0, decisão 142); aviso de privacidade v6 com a fase de implantação e o aviso ao gestor (painel 3.78.0)
+- [x] Marcação sem localização vale: o app e o WhatsApp registram e o gestor recebe aviso na hora por WhatsApp e e-mail (migration 160, painel 3.77.0, decisão 142); aviso de privacidade v6 com a fase de implantação e o aviso ao gestor (painel 3.78.0) — produção em 31/12
+- [ ] Limpeza dos e-mails de alerta pela rotina: o texto sensível sai em até 1 h mesmo sem e-mail novo (migration 161)

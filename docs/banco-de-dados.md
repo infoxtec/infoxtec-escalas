@@ -1082,6 +1082,21 @@ Regressão: T43.
 - `ponto_verificar_espelho(p_codigo)`: conferência pública do QR (anon, sem sessão — exceção no CI), devolve
   só registro, empresa, CNPJ, mês, emissão, integridade e assinatura; nenhum nome, CPF ou horário. Teste T35.
 
+### Migration 161 (31/12): limpeza dos e-mails de alerta pela rotina (decisão 142, pendência do `seguranca`)
+
+- `interno.fn_alerta_email_limpar()` (`lock_timeout` 2s): troca por "(conteúdo sensível removido)" o texto dos e-mails
+  sensíveis com mais de 1 h e apaga as linhas com mais de 90 dias; devolve quantas linhas mudou.
+- Índice parcial `alertas_email_sensivel_pend_idx` (`criado_em`, só sensíveis ainda com texto): a limpeza não lê a
+  tabela inteira.
+- `fn_vigiar_motor` (cron a cada 5 minutos) chama a limpeza num bloco próprio: falha nela só gera aviso no log e não para
+  o vigia. Antes, a limpeza só rodava quando outro e-mail entrava na fila, e o texto sensível (aviso de ponto sem
+  localização, código de recuperação) podia ficar guardado além de 1 h.
+- `fn_alerta_email` deixa de limpar (caminho da batida do ponto mais leve) e só pega a trava do token quando o token
+  ainda não existe, lendo de novo sob a trava.
+- Se a Edge Function tentar de novo um e-mail sensível depois de 1 h, ele sai com "(conteúdo sensível removido)" no
+  lugar do texto: é o esperado (privacidade acima da entrega tardia).
+- Teste T99 na regressão.
+
 ### Migration 160 (09/12): marcação sem localização vale e avisa o gestor (decisões 140 e 142)
 
 - `ponto_marcacoes`: sai a regra `canal = 'ura' or latitude is not null`; entra `ponto_marcacoes_sem_coordenada_check`

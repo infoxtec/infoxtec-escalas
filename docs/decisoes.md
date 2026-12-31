@@ -2260,6 +2260,6 @@ responsável, decisão 58).*
   coordenada do local e não dispara aviso. O aviso pega a falta de localização, não a falsa.
 - Pendências (`seguranca`): ~~antes da produção, o aviso de privacidade cita o aviso ao gestor~~ — feito em 30/12 (aviso
   v6, painel 3.78.0, que também troca o "ponto oficial em 01/12" pela fase de implantação do caminho A; texto do
-  `juridico` em `docs/modulo-registro-de-ponto/aviso-de-privacidade.md`); **até 31/12**, a limpeza do texto
-  sensível de `alertas_email` vai para o cron (hoje só roda quando entra outro e-mail, e o texto pode durar mais de 1 h);
+  `juridico` em `docs/modulo-registro-de-ponto/aviso-de-privacidade.md`); ~~até 31/12, a limpeza do texto
+  sensível de `alertas_email` vai para o cron~~ — feito em 31/12 (migration 161: o vigia do motor limpa a cada 5 minutos);
   sem prazo: contagem de marcações sem localização por funcionário no painel (30 dias).
