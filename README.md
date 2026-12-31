@@ -277,4 +277,5 @@ O painel é publicado pela Vercel com Root Directory `web` e as duas variáveis 
 - [x] Relógio no app do ponto com a hora oficial do servidor, em horas, minutos e segundos (migration 158, painel 3.75.0, decisão 140; produção em 08/12)
 - [x] Aviso ao programar fora do envio automático (06h às 21h), com orientação para o envio forçado (migration 159, painel 3.76.0, decisão 141; produção em 08/12)
 - [x] Marcação sem localização vale: o app e o WhatsApp registram e o gestor recebe aviso na hora por WhatsApp e e-mail (migration 160, painel 3.77.0, decisão 142); aviso de privacidade v6 com a fase de implantação e o aviso ao gestor (painel 3.78.0) — produção em 31/12
-- [ ] Limpeza dos e-mails de alerta pela rotina: o texto sensível sai em até 1 h mesmo sem e-mail novo (migration 161)
+- [x] Limpeza dos e-mails de alerta pela rotina: o texto sensível sai em até 1 h mesmo sem e-mail novo (migration 161) — produção em 31/12
+- [ ] Contagem de marcações sem localização por funcionário nos últimos 30 dias, na aba Hoje do Registro de Ponto (migration 162, painel 3.79.0)

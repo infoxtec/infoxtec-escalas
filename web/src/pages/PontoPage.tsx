@@ -10,7 +10,7 @@ import HoraExtraAprovacao from '../components/HoraExtraAprovacao'
 import CofreFolhas from '../components/CofreFolhas'
 import { prepararArquivo } from '../lib/arquivo'
 import { ALERTA_JORNADA, PONTO_ROTULO, hojeBahia, minutosHm } from '../lib/types'
-import type { Empresa, PontoAbono, PontoAcompanhamento, PontoAjuste, PontoEspelho, PontoGeo, PontoHoje, PontoJustificativa, PontoMetricas } from '../lib/types'
+import type { Empresa, PontoAbono, PontoAcompanhamento, PontoAjuste, PontoEspelho, PontoGeo, PontoHoje, PontoSemLocal, PontoJustificativa, PontoMetricas } from '../lib/types'
 
 const SITUACAO: Record<PontoHoje['situacao'], { label: string; cor: string }> = {
   sem_entrada: { label: 'Programação sem entrada', cor: 'bg-red-100 text-red-800' },
@@ -40,6 +40,7 @@ const DESATUALIZADO = ' O espelho deste mês já foi emitido: feche a folha de n
 export default function PontoPage({ papel }: { papel: 'admin' | 'gestor' | 'leitura' }) {
   const hoje = hojeBahia()
   const [situacao, setSituacao] = useState<PontoHoje[] | null>(null)
+  const [semLocal, setSemLocal] = useState<Record<string, PontoSemLocal>>({})
   const [lista, setLista] = useState<PontoAcompanhamento[] | null>(null)
   const [geo, setGeo] = useState<Record<string, PontoGeo>>({})
   const [espelho, setEspelho] = useState<PontoEspelho[] | null>(null)
@@ -64,12 +65,13 @@ export default function PontoPage({ papel }: { papel: 'admin' | 'gestor' | 'leit
   const carregar = useCallback(async () => {
     setErro(null)
     try {
-      const [s, l, g, j, a, pd, ab, mt] = await Promise.all([api.pontoHoje(), api.pontoAcompanhamento(de, ate, tecnico || null),
+      const [s, l, g, j, a, pd, ab, mt, sl] = await Promise.all([api.pontoHoje(), api.pontoAcompanhamento(de, ate, tecnico || null),
         papel === 'leitura' ? Promise.resolve([]) : api.pontoGeo(de, ate, tecnico || null),
         api.pontoEspelho(de, ate, tecnico || null), api.pontoAjustes(de, ate, tecnico || null),
-        api.pontoJustificativas(de, ate, tecnico || null), api.pontoAbonos(de, ate, tecnico || null), api.pontoMetricas(de, ate)])
+        api.pontoJustificativas(de, ate, tecnico || null), api.pontoAbonos(de, ate, tecnico || null), api.pontoMetricas(de, ate),
+        papel === 'leitura' ? Promise.resolve([]) : api.pontoSemLocal(30)])
       setSituacao(s); setLista(l); setGeo(Object.fromEntries(g.map(x => [x.id, x]))); setEspelho(j); setAjustes(a)
-      setPedidos(pd); setAbonos(ab); setMetricas(mt)
+      setPedidos(pd); setAbonos(ab); setMetricas(mt); setSemLocal(Object.fromEntries(sl.map(x => [x.tecnico_id, x])))
       setAtualizado(new Date().toLocaleTimeString('pt-BR', { timeZone: 'America/Bahia' }))
     } catch (e) { setErro(erroMsg(e)) }
   }, [de, ate, tecnico, papel])
@@ -149,7 +151,15 @@ export default function PontoPage({ papel }: { papel: 'admin' | 'gestor' | 'leit
                   <tr><td colSpan={5} className="py-10 text-center text-muted-foreground">Nenhum funcionário com CPF e empresa cadastrados</td></tr>
                 ) : situacao.map(s => (
                   <tr key={s.tecnico_id} className="border-b last:border-0 hover:bg-muted/30">
-                    <td className="px-3 py-2"><p className="font-medium">{s.tecnico}</p><p className="text-xs text-muted-foreground">{s.empresa}</p></td>
+                    <td className="px-3 py-2">
+                      <p className="font-medium">{s.tecnico}</p><p className="text-xs text-muted-foreground">{s.empresa}</p>
+                      {semLocal[s.tecnico_id] && (
+                        <span title={`Marcações pelo app ou WhatsApp sem a localização do aparelho nos últimos 30 dias; a última em ${semLocal[s.tecnico_id].ultima}. As marcações valem (decisão 142).`}
+                          className="mt-0.5 inline-block rounded bg-amber-100 px-1 text-[11px] text-amber-800">
+                          {semLocal[s.tecnico_id].quantidade} sem localização em 30 dias
+                        </span>
+                      )}
+                    </td>
                     <td className="px-3 py-2 text-xs">{s.escala_hora ? `${s.escala_hora} · ${s.escala_local ?? ''}` : <span className="text-muted-foreground">sem programação</span>}</td>
                     <td className="px-3 py-2 text-xs">{s.ultima_tipo ? `${PONTO_ROTULO[s.ultima_tipo]} às ${s.ultima_hora}` : '—'}</td>
                     <td className="px-3 py-2 text-center text-xs">

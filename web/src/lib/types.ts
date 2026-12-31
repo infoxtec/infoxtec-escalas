@@ -395,6 +395,8 @@ export interface PontoHoje {
   marcacoes: number; ultima_tipo: string | null; ultima_hora: string | null; fora_area: number
   situacao: 'com_marcacao' | 'sem_entrada' | 'sem_marcacao'
 }
+// Marcações sem localização por funcionário nos últimos dias (migration 162; só admin e gestor)
+export interface PontoSemLocal { tecnico_id: string; quantidade: number; ultima: string }
 export interface PontoAcompanhamento {
   id: string; nsr: number; empresa: string; tecnico_id: string; tecnico: string; momento: string
   data: string; hora: string; tipo: string; canal: string; local: string | null; distancia_m: number | null

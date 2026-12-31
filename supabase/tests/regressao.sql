@@ -6198,7 +6198,52 @@ begin
                      and not has_function_privilege('service_role', 'interno.fn_alerta_email_limpar()', 'execute'),
                      '[T99] lock_timeout e permissões da limpeza');
 end $$;
-select 'REGRESSÃO OK: T1 a T99' as resultado,
+-- T100 contagem de marcações sem localização por funcionário (migration 162): conta app e WhatsApp sem coordenada,
+-- não conta URA nem marcação com coordenada, respeita os dias e o perfil leitura não acessa
+do $$
+declare
+  c1 constant uuid := '00000000-0000-0000-0000-000000000001';
+  v_emp uuid := (select id from empresas where cnpj = '95729595000127');
+  v_f uuid; v_b uuid; c jsonb; v_q int; v_u text; v_ok boolean;
+begin
+  perform set_config('request.jwt.claims', '{"email":"qa-admin@teste.local","role":"authenticated","aal":"aal2"}', true);
+  perform set_config('request.headers', '{"x-conta":"00000000-0000-0000-0000-000000000001"}', true);
+  insert into tecnicos (nome, telefone_e164, ativo, opt_in, cpf, empresa_id, conta_id) values
+    ('QA T100 Rui', '5579900010001', true, true, pg_temp.cpf('100100101'), v_emp, c1) returning id into v_f;
+  c := fn_ponto_registrar(v_f, 'entrada', 'app', null, null, null, '{}');
+  c := fn_ponto_registrar(v_f, 'saida_almoco', 'whatsapp', null, null, null, '{}');
+  c := fn_ponto_registrar(v_f, 'volta_almoco', 'app', -10.91, -37.07, 10, '{}');
+  c := fn_ponto_registrar(v_f, 'saida', 'ura', null, null, null, '{}');
+  -- uma antiga, fora dos 7 dias e dentro dos 30
+  alter table ponto_marcacoes disable trigger user;
+  update ponto_marcacoes set momento = momento - interval '10 days' where id = (
+    select id from ponto_marcacoes where tecnico_id = v_f and canal = 'whatsapp');
+  alter table ponto_marcacoes enable trigger user;
+  select quantidade, ultima into v_q, v_u from public.app_ponto_sem_local() where tecnico_id = v_f;
+  perform pg_temp.ok(v_q = 2 and v_u ~ '^\d\d/\d\d \d\d:\d\d$', '[T100] 30 dias: ' || coalesce(v_q::text, 'nulo') || ' ' || coalesce(v_u, ''));
+  select quantidade into v_q from public.app_ponto_sem_local(7) where tecnico_id = v_f;
+  perform pg_temp.ok(v_q = 1, '[T100] 7 dias: ' || coalesce(v_q::text, 'nulo'));
+
+  -- outra conta não enxerga
+  v_b := gen_random_uuid();
+  insert into contas (id, nome) values (v_b, 'QA T100 Conta B');
+  insert into conta_membros (conta_id, email, nome, papel) values (v_b, 'qa-t100-b@teste.local', 'QA T100 B', 'admin');
+  perform set_config('request.headers', '{}', true);
+  perform set_config('request.jwt.claims', '{"email":"qa-t100-b@teste.local","role":"authenticated","aal":"aal2"}', true);
+  perform pg_temp.ok(not exists (select 1 from public.app_ponto_sem_local() where tecnico_id = v_f), '[T100] a conta B viu o funcionário da conta 1');
+  perform set_config('request.headers', '{"x-conta":"00000000-0000-0000-0000-000000000001"}', true);
+
+  insert into conta_membros (conta_id, email, nome, papel, ativo) values (c1, 'qa-t100-leitura@teste.local', 'QA T100 Leitura', 'leitura', true);
+  perform set_config('request.jwt.claims', '{"email":"qa-t100-leitura@teste.local","role":"authenticated","aal":"aal2"}', true);
+  v_ok := false;
+  begin
+    perform public.app_ponto_sem_local();
+  exception when others then v_ok := true;
+  end;
+  perform pg_temp.ok(v_ok, '[T100] o perfil leitura viu a contagem');
+  perform set_config('request.jwt.claims', '{"email":"qa-admin@teste.local","role":"authenticated","aal":"aal2"}', true);
+end $$;
+select 'REGRESSÃO OK: T1 a T100' as resultado,
        (select v from qa where k = 't5_seg') as t5_2000_marcacoes_seg,
        (select v from qa where k = 't6_seg') as t6_300_mensagens_seg;
 rollback;
